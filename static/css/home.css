@@ -1,0 +1,81 @@
+/* Home: stile ripreso dal prototipo PathOS ("Liquid Glass"). */
+.home { max-width: 420px; margin: 0 auto; padding: 8px 0 32px; display: flex; flex-direction: column; }
+
+.brand-header { display: flex; flex-direction: column; align-items: center; margin: 16px 0 22px; }
+.brand-text { font-size: 44px; font-weight: 800; letter-spacing: -1.5px; color: var(--brand-navy); line-height: 1; }
+.brand-text span { color: var(--teal-text); }
+.brand-subtitle { font-size: 12px; color: var(--text-muted); font-weight: 800; letter-spacing: 1.5px;
+  text-transform: uppercase; margin-top: 8px; }
+
+.controls-row { display: flex; gap: 10px; margin-bottom: 20px; }
+.control-btn { flex: 1; border-radius: 100px; padding: 14px 10px; display: flex; align-items: center;
+  justify-content: center; gap: 8px; background: rgba(255,255,255,0.85); color: var(--brand-navy);
+  border: 1px solid var(--glass-border); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.control-btn.active { background: var(--gradient-brand); color: #fff; border: none; box-shadow: 0 4px 15px rgba(59,226,195,0.4); }
+.control-btn:disabled { opacity: .5; }
+.control-btn svg, .action-icon svg, .btn-hero svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+.panel-label { font-size: 13px; text-transform: uppercase; font-weight: 800; color: var(--teal-text);
+  letter-spacing: .5px; padding-left: 4px; margin-bottom: 10px; }
+.action-box { background: #fff; border-radius: 20px; padding: 16px; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+.action-text-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.action-title { font-size: 20px; font-weight: 800; color: var(--text-dark); }
+.action-subtitle { font-size: 14px; font-weight: 600; color: var(--teal-text); }
+.action-icon { width: 44px; height: 44px; border-radius: 14px; background: rgba(35,138,150,0.1); color: var(--teal-text);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: none; padding: 0; box-shadow: none; }
+
+.btn-hero { width: 100%; padding: 20px; border-radius: 20px; background: var(--gradient-brand); color: #fff; border: none;
+  font-size: 18px; font-weight: 800; box-shadow: 0 10px 25px rgba(35,138,150,0.3); display: flex;
+  align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px; }
+.btn-secondary { width: 100%; padding: 18px; border-radius: 20px; background: rgba(255,255,255,0.9); color: var(--brand-navy);
+  border: 1px solid var(--glass-border); font-size: 16px; font-weight: 700; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+.btn-secondary:disabled { opacity: .55; }
+.btn-secondary.ready { background: var(--brand-navy); color: #fff; }
+
+.divider { display: flex; align-items: center; margin: 4px 0 20px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: rgba(35,138,150,0.2); }
+.divider span { padding: 0 16px; color: var(--teal-text); font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+
+.search-container { position: relative; }
+#search-input { border: none; outline: none; background: transparent; box-shadow: none; padding: 8px 0;
+  font-size: 18px; font-weight: 700; -webkit-appearance: none; appearance: none; }
+#search-input:focus { box-shadow: none; }
+.suggestions-list { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border-radius: 16px; margin: 8px 0 0;
+  padding: 8px; list-style: none; box-shadow: 0 15px 35px rgba(21,46,77,0.15); border: 1px solid var(--glass-border);
+  max-height: 240px; overflow-y: auto; z-index: 50; display: flex; flex-direction: column; gap: 4px; }
+.suggestion-item { padding: 14px 16px; border-radius: 12px; font-size: 16px; font-weight: 700; color: var(--brand-navy);
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.suggestion-item:hover, .suggestion-item:active { background: rgba(35,138,150,0.08); color: var(--teal-text); }
+.suggestion-info { padding: 14px 16px; font-size: 15px; font-weight: 700; color: var(--text-muted); text-align: center; }
+.floor-tag { font-size: 11px; background: var(--bg-main); padding: 4px 10px; border-radius: 100px;
+  color: var(--text-muted); font-weight: 800; letter-spacing: .5px; }
+
+.admin-link { display: block; text-align: center; margin-top: 10px; padding: 12px; font-size: 13px; font-weight: 700;
+  color: var(--text-muted); text-decoration: none; }
+
+.scanner-modal { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; justify-content: center;
+  align-items: center; padding: 24px; background: rgba(255,255,255,0.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.scanner-title { font-size: 26px; font-weight: 800; color: var(--brand-navy); margin-bottom: 8px; }
+.scanner-subtitle { font-size: 16px; color: var(--teal-text); font-weight: 600; margin-bottom: 28px; text-align: center; }
+#qr-reader { width: 100%; max-width: 320px; border-radius: 28px; overflow: hidden; box-shadow: var(--glass-shadow); }
+#close-scanner { margin-top: 32px; padding: 16px 40px; }
+
+/* il pannello della ricerca sta sopra al bottone sotto, così i suggerimenti non finiscono dietro */
+.search-panel { position: relative; z-index: 20; }
+
+/* Sfondo decorativo (solo schermi larghi): pianta stilizzata + percorso tratteggiato, molto leggero.
+   Da telefono resta lo sfondo pulito. */
+@media (min-width: 900px) {
+  html { background: var(--bg-main) url("../img/bg-plan.svg") center / cover no-repeat fixed; }
+  body { background: transparent; }
+}
+
+/* Posizione: il nome è un pulsante (tocca per cambiare) */
+.pos-change { background: none; border: none; box-shadow: none; padding: 0; text-align: left; cursor: pointer;
+  font: inherit; color: inherit; border-radius: 0; flex: 1; }
+.pos-change:active { transform: none; opacity: .7; }
+#pos-input { border: none; outline: none; background: transparent; box-shadow: none; padding: 8px 0;
+  font-size: 18px; font-weight: 700; -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; }
+#pos-input:focus { box-shadow: none; }
+.pos-panel { z-index: 30; }   /* i suggerimenti della posizione stanno sopra al pulsante "Scansiona QR" */

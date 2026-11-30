@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}PathOS - Navigazione indoor{% endblock %}
+{% block nav %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">{% endblock %}
+{% block content %}
+  <div class="home">
+    <header class="brand-header">
+      <div class="brand-text">Path<span>OS</span></div>
+      <div class="brand-subtitle">Navigazione indoor</div>
+    </header>
+
+    <div class="controls-row">
+      <button id="avoid-btn" type="button" class="control-btn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg><span class="control-text">Evita scale</span></button>
+      <button id="voice-btn" type="button" class="control-btn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span class="control-text">Guida vocale</span></button>
+    </div>
+
+    <section class="glass-panel search-panel pos-panel">
+      <div class="panel-label">La tua posizione</div>
+      <div id="pos-box" class="action-box">
+        <button id="pos-change-btn" type="button" class="action-text-group pos-change" aria-label="Cambia la tua posizione">
+          <span id="pos-name" class="action-title">…</span>
+          <span class="action-subtitle">Tocca per cambiare</span>
+        </button>
+        <button id="pos-scan-btn" type="button" class="action-icon" aria-label="Scansiona QR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
+      </div>
+      <!-- Scelta manuale della posizione (senza QR) -->
+      <div id="pos-search" class="search-container" hidden>
+        <div class="action-box">
+          <input id="pos-input" type="text" placeholder="Dove ti trovi? Es. Aula P0.4" autocomplete="off" aria-label="Cerca dove ti trovi">
+          <button id="pos-cancel" type="button" class="action-icon" aria-label="Annulla">✕</button>
+        </div>
+        <ul id="pos-suggestions" class="suggestions-list" hidden></ul>
+      </div>
+    </section>
+
+    <button id="scan-btn" type="button" class="btn-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg> Scansiona QR</button>
+
+    <div class="divider"><span>OPPURE CERCA MANUALMENTE</span></div>
+
+    <section class="glass-panel search-panel">
+      <div class="panel-label">Ricerca intelligente</div>
+      <div class="search-container">
+        <div class="action-box">
+          <input id="search-input" type="search" placeholder="Es. Aula, Laboratorio…" autocomplete="off" aria-label="Cerca la destinazione">
+          <span class="action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
+        </div>
+        <ul id="suggestions" class="suggestions-list" hidden></ul>
+      </div>
+    </section>
+
+    <button id="start-btn" type="button" class="btn-secondary" disabled data-guide-url="{{ url_for('pages.guida') }}">Avvia navigazione</button>
+    <a class="admin-link" href="{{ url_for('pages.admin') }}">Area amministratore</a>
+  </div>
+
+  <div id="scanner-modal" class="scanner-modal" hidden>
+    <div class="scanner-title">Scansiona il QR</div>
+    <div class="scanner-subtitle">Inquadra il QR di un punto o di una destinazione</div>
+    <div id="qr-reader"></div>
+    <button id="close-scanner" type="button">Chiudi</button>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/sensors.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}PathOS - Login{% endblock %}
+{% block content %}
+  <h1>Accesso amministratore</h1>
+  <div class="glass-panel" style="max-width:420px;margin:0 auto">
+    <form id="login-form" autocomplete="on">
+      <div class="field"><label for="username">Utente</label>
+        <input id="username" type="text" autocomplete="username" required></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn-main" type="submit" style="width:100%">Accedi</button>
+    </form>
+  </div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/login.js') }}"></script>{% endblock %}

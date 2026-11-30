@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="734" height="1422" viewBox="0 0 734 1422">
+<style>text{font-family:Arial,sans-serif;font-weight:700;font-size:13px;fill:#152E4D;fill-opacity:.75;paint-order:stroke;stroke:#F0F4F8;stroke-width:5px;stroke-linejoin:round}</style>
+<rect width="100%" height="100%" fill="#F0F4F8"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#C9D5E0" stroke-width="32"><path d="M220 914L332 914"/><path d="M332 914L332 956"/><path d="M332 914L500 914"/><path d="M500 914L500 788"/><path d="M500 788L514 788"/><path d="M500 914L500 1250"/><path d="M500 1250L500 1362"/><path d="M500 1250L402 1250"/><path d="M402 1250L402 1362"/><path d="M402 1250L332 1250"/><path d="M332 1250L332 1096"/><path d="M332 1096L332 1082"/><path d="M332 1082L332 1012"/></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#C9D5E0" stroke-width="120"><path d="M220 60L220 270"/><path d="M220 270L220 662"/><path d="M220 662L220 788"/><path d="M220 788L220 830"/><path d="M220 830L220 914"/><path d="M220 914L220 970"/></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFFFF" stroke-width="24"><path d="M220 914L332 914"/><path d="M332 914L332 956"/><path d="M332 914L500 914"/><path d="M500 914L500 788"/><path d="M500 788L514 788"/><path d="M500 914L500 1250"/><path d="M500 1250L500 1362"/><path d="M500 1250L402 1250"/><path d="M402 1250L402 1362"/><path d="M402 1250L332 1250"/><path d="M332 1250L332 1096"/><path d="M332 1096L332 1082"/><path d="M332 1082L332 1012"/></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFFFF" stroke-width="112"><path d="M220 60L220 270"/><path d="M220 270L220 662"/><path d="M220 662L220 788"/><path d="M220 788L220 830"/><path d="M220 830L220 914"/><path d="M220 914L220 970"/></g>
+<text x="522" y="1367" text-anchor="start">Ingresso M025</text>
+<text x="522" y="1255" text-anchor="start">Aula studio</text>
+<text x="500" y="766" text-anchor="middle">Bagni uomini</text>
+<text x="536" y="793" text-anchor="start">Segreteria rappresentanti</text>
+<text x="342" y="898" text-anchor="start">Ascensore P0</text>
+<text x="354" y="961" text-anchor="start">Scale P0</text>
+<text x="148" y="975" text-anchor="end">Macchinette</text>
+<text x="148" y="835" text-anchor="end">Fontanella acqua</text>
+<text x="148" y="793" text-anchor="end">Bagni donne e disabili</text>
+<text x="148" y="667" text-anchor="end">Aula P0.4</text>
+<text x="148" y="275" text-anchor="end">Aula P0.5</text>
+<text x="380" y="1367" text-anchor="end">Ingresso esterno aula studio</text>
+<text x="310" y="1087" text-anchor="end">Ristoro studio</text>
+<text x="354" y="1017" text-anchor="start">Bagni studio</text>
+</svg>

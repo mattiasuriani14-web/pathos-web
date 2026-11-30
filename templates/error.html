@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}PathOS - Errore {{ code }}{% endblock %}
+{% block content %}
+  <div class="glass-panel" style="max-width:480px;margin:40px auto;text-align:center">
+    <h1 style="font-size:56px;margin:0">{{ code }}</h1>
+    <p style="font-weight:700">{{ message }}</p>
+    <a class="btn-main btn-link" href="{{ url_for('pages.index') }}">Torna alla home</a>
+  </div>
+{% endblock %}

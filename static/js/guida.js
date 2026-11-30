@@ -1,0 +1,304 @@
+// Schermata di guida: collega il "cervello" (guidance.js) allo schermo,
+// alla simulazione e ai sensori veri.
+(function () {
+  "use strict";
+
+  const { buildGraph, findPath } = window.PathOSRouting;
+  const { createGuide, createHeadingFilter, normalize } = window.PathOSGuidance;
+  const S = window.PathOSSensors;
+  const $ = (id) => document.getElementById(id);
+
+  // PROVVISORIO: scala e orientamento veri verranno dal piano nel database.
+  const DEFAULT_PX_PER_METER = 10;
+
+  const state = {
+    floor: null, nodes: new Map(), graph: null,
+    startId: null, destId: null, path: [], guide: null,
+    heading: 0, compassOn: true,
+    shownAngle: 0,          // angolo mostrato (continuo, per evitare giri "al contrario")
+    walkTimer: null,
+    stepLengthM: loadStepLength(),   // metri per passo, ricordato nel browser
+    avoidStairs: false,              // opzione "Evita scale" (arriva dalla home)
+    voiceOn: false, voiceUnlocked: false, lastSpoken: "", lastSpokenAt: 0,   // opzione "Guida vocale"
+  };
+  const headingFilter = createHeadingFilter({ tauMs: 180 });   // toglie il tremolio della bussola
+  // La bussola manda decine di letture al secondo: si ridisegna al massimo una volta per fotogramma.
+  const raf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : (f) => setTimeout(f, 16);
+  let renderPending = false;
+  function scheduleRender() {
+    if (renderPending) return;
+    renderPending = true;
+    raf(() => { renderPending = false; render(); });
+  }
+
+  // ── Avvio ────────────────────────────────────────────────────────────
+  async function init() {
+    let data;
+    try {
+      const res = await fetch("/api/graph");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      data = await res.json();
+    } catch (err) { return showMessage("Impossibile caricare i dati: controlla la connessione e riprova."); }
+    if (!data.floors.length) return showMessage("Nessun piano configurato.");
+
+    state.floor = data.floors[0];
+    const nodes = data.nodes.filter((n) => n.floor_id === state.floor.id);
+    nodes.forEach((n) => state.nodes.set(n.id, n));
+    state.graph = buildGraph(nodes, data.edges);
+
+    // Parametri dell'indirizzo: /guida?from=1&to=6  (li passa la home)
+    const params = new URLSearchParams(location.search);
+    state.destId = Number(params.get("to"));
+    state.avoidStairs = params.get("avoid") === "stairs";
+    state.voiceOn = params.get("voice") === "1" && "speechSynthesis" in window;
+    let fromId = Number(params.get("from"));
+    if (!state.nodes.has(state.destId)) return showMessage("Scegli prima una destinazione dalla home.");
+    if (!state.nodes.has(fromId)) {
+      const entrance = nodes.find((n) => n.type === "entrance");
+      fromId = entrance ? entrance.id : null;
+    }
+    if (fromId == null) return showMessage("Scegli un punto di partenza dalla home.");
+
+    state.startId = fromId;
+    if (!buildFrom(fromId)) {
+      return showMessage(state.avoidStairs
+        ? "Nessun percorso senza scale verso questa destinazione."
+        : "Nessun percorso disponibile da questo punto.");
+    }
+    bindUI();
+    // Pannelli di prova (simulazione al PC, lunghezza del passo): solo con /guida?prova=1
+    const prova = params.get("prova") === "1";
+    $("sim-panel").hidden = !prova;
+    $("step-panel").hidden = !prova;
+    $("prova-btn").addEventListener("click", () => {          // link "Modalità prova": apre/chiude i pannelli
+      $("sim-panel").hidden = !$("sim-panel").hidden;
+      $("step-panel").hidden = $("sim-panel").hidden;
+    });
+    // Senza bussola la freccia non funziona: all'avvio si mostra solo il pulsante per attivarla
+    // (tranne in Modalità prova, dove si usa lo slider al PC).
+    $("sensors-gate").hidden = prova;
+    $("step-length").value = state.stepLengthM.toFixed(2);
+    if (state.voiceOn) {
+      // I browser permettono di parlare solo dopo un tocco dell'utente sulla pagina.
+      window.toast("Tocca lo schermo per attivare la guida vocale");
+      document.addEventListener("pointerdown", () => {
+        state.voiceUnlocked = true;
+        state.lastSpokenAt = Date.now();
+        speak("Guida vocale attiva");
+      }, { once: true });
+    }
+    render();
+    S.keepAwake().then((ok) => {
+      $("awake-out").textContent = ok ? "Schermo sempre acceso: attivo" : "Schermo sempre acceso: non disponibile su questo browser";
+    });
+  }
+
+  function showMessage(text) {
+    $("guide-missing-text").textContent = text;
+    $("guide-missing").hidden = false;
+    $("guide-screen").hidden = true;
+    $("sensors-gate").hidden = true;
+    $("sim-panel").hidden = true;
+    $("step-panel").hidden = true;
+  }
+
+  // Calcola il percorso da un nodo alla destinazione e prepara la guida.
+  function buildFrom(nodeId) {
+    const result = findPath(state.graph, nodeId, state.destId, { avoid: state.avoidStairs ? ["stairs"] : [] });
+    if (!result) return false;
+    state.path = result.path;
+    state.guide = createGuide({
+      path: result.path,
+      nodes: state.nodes,
+      pxPerMeter: state.floor.px_per_meter || DEFAULT_PX_PER_METER,
+      northOffsetDeg: state.floor.north_offset_deg || 0,
+      stepLengthM: state.stepLengthM,
+      maxOffAngleDeg: 80,   // tolleranza della bussola per distinguere avanti / indietro / di lato
+    });
+    const options = result.path.map((id) => {
+      const o = document.createElement("option");
+      o.value = String(id);
+      o.textContent = state.nodes.get(id).name;
+      return o;
+    });
+    $("qr-sim-select").replaceChildren(...options);
+    return true;
+  }
+
+  // ── Disegno dello schermo ────────────────────────────────────────────
+  function render() {
+    const s = state.guide.update(state.compassOn ? state.heading : null);
+    $("nav-target").textContent = state.nodes.get(state.destId).name;
+    $("distance").textContent = String(Math.round(s.remainingM));
+    $("nav-hint").textContent = s.hint;
+    speakHint(s);
+    $("nav-next").textContent = s.arrived || !s.nextName
+      ? "" : "Prossimo punto: " + s.nextName + (s.distanceM == null ? "" : " · " + Math.round(s.distanceM) + " m");
+
+    // Rotazione sempre per la via più corta (es. da 170° a -170° sono 20°, non 340°).
+    state.shownAngle += normalize(s.arrowDeg - normalize(state.shownAngle));
+    const arrow = $("arrow");
+    arrow.style.transform = "rotate(" + state.shownAngle + "deg)";
+    const onTarget = s.arrived || Math.abs(s.arrowDeg) <= 20;     // direzione giusta: tutto verde
+    arrow.classList.toggle("on-target", onTarget);
+    $("arrow-wrap").classList.toggle("on-target", onTarget);
+    $("nav-hint").classList.toggle("on-target", onTarget);
+
+    // Schermata d'arrivo (sparisce se si ricomincia o un QR riporta indietro).
+    if (s.arrived && $("arrival").hidden) {
+      const dest = state.nodes.get(state.destId);
+      $("arrival-name").textContent = dest.name;
+      $("arrival-desc").textContent = dest.description || "";
+    }
+    $("arrival").hidden = !s.arrived;
+    if (s.arrived) { stopWalk(); S.releaseAwake(); }   // arrivati: lo schermo può spegnersi
+  }
+
+  // ── Guida vocale (Web Speech API): legge le indicazioni quando cambiano ──
+  function speak(text) {
+    if (!state.voiceOn || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();                       // la nuova indicazione sostituisce la precedente
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "it-IT";
+    window.speechSynthesis.speak(u);
+  }
+
+  // Parla solo se l'indicazione è cambiata e non più di una volta ogni 2,5 s: la bussola al chiuso
+  // può far "oscillare" il suggerimento vicino alle soglie. L'arrivo si annuncia sempre subito.
+  function speakHint(s) {
+    if (!state.voiceOn || !state.voiceUnlocked || s.hint === state.lastSpoken) return;
+    const now = Date.now();
+    if (!s.arrived && now - state.lastSpokenAt < 2500) return;
+    state.lastSpoken = s.hint;
+    state.lastSpokenAt = now;
+    speak(s.hint);
+  }
+
+  // ── Riallineamento (QR vero o simulato) ──────────────────────────────
+  function reanchor(nodeId) {
+    if (!state.nodes.has(nodeId)) { window.toast("QR non riconosciuto", true); return; }
+    if (state.guide.setPositionToNode(nodeId)) {
+      window.toast("Posizione aggiornata");
+    } else if (buildFrom(nodeId)) {          // sei fuori dal percorso: lo ricalcolo
+      window.toast("Percorso ricalcolato");
+    } else {
+      window.toast("Nessun percorso da questo punto", true);
+      return;
+    }
+    S.keepAwake();   // dopo un arrivo, se si riparte, lo schermo resta di nuovo acceso
+    render();
+  }
+
+  // Un passo. Con la bussola attiva: verso il bersaglio la distanza scende, nella direzione
+  // opposta risale, di lato non conta (vedi guidance.js).
+  function stepOnce() {
+    state.stepsDetected = (state.stepsDetected || 0) + 1;
+    $("steps-out").textContent = "Passi rilevati: " + state.stepsDetected;
+    state.guide.step(state.compassOn ? state.heading : null);
+    render();
+  }
+
+  // ── Lunghezza del passo: memorizzata nel browser, con limiti plausibili ──
+  function loadStepLength() {
+    try {
+      const v = Number(localStorage.getItem("pathos.stepLengthM"));
+      if (v >= 0.2 && v <= 1.5) return v;
+    } catch (_) { /* storage non disponibile: si usa il valore standard */ }
+    return 0.7;
+  }
+
+  function applyStepLength(m, message) {
+    if (!(m >= 0.2 && m <= 1.5)) { window.toast("Valore non plausibile (tra 0,2 e 1,5 m)", true); return false; }
+    state.stepLengthM = m;
+    state.guide.setStepLengthM(m);
+    $("step-length").value = m.toFixed(2);
+    try { localStorage.setItem("pathos.stepLengthM", String(m)); } catch (_) { /* pazienza */ }
+    window.toast(message);
+    return true;
+  }
+
+  // ── Camminata automatica (simulazione) ───────────────────────────────
+  function stopWalk() {
+    if (state.walkTimer) { clearInterval(state.walkTimer); state.walkTimer = null; }
+  }
+
+  function bindUI() {
+    $("heading-range").addEventListener("input", () => {
+      state.heading = Number($("heading-range").value);
+      $("heading-out").textContent = state.heading + "°";
+      render();
+    });
+    $("compass-on").addEventListener("change", () => {
+      state.compassOn = $("compass-on").checked;
+      render();
+    });
+    $("step-btn").addEventListener("click", stepOnce);
+    $("walk-btn").addEventListener("click", () => {
+      if (state.walkTimer) return stopWalk();
+      state.walkTimer = setInterval(stepOnce, 400);
+    });
+    $("reset-btn").addEventListener("click", () => {
+      stopWalk();
+      buildFrom(state.startId);
+      render();
+    });
+    $("qr-sim-btn").addEventListener("click", () => reanchor(Number($("qr-sim-select").value)));
+
+    $("step-length-save").addEventListener("click", () => {
+      applyStepLength(Number(String($("step-length").value).replace(",", ".")), "Passo salvato");
+    });
+
+    // Sensori veri. Le due richieste di permesso partono insieme, subito nel gesto
+    // dell'utente: su iOS un permesso chiesto "dopo un await" può essere rifiutato.
+    $("sensors-btn").addEventListener("click", async () => {
+      stopWalk();
+      try {
+        await Promise.all([
+          S.startCompass((deg) => {
+            // Filtro: la bussola al chiuso trema di qualche grado anche da ferma.
+            const heading = Math.round(headingFilter.push(deg, performance.now())) % 360;
+            if (state.compassOn && heading === state.heading) return;   // nulla è cambiato di visibile
+            state.heading = heading;
+            state.compassOn = true;
+            $("compass-on").checked = true;
+            $("heading-range").value = String(heading);
+            $("heading-out").textContent = heading + "°";
+            scheduleRender();
+          }),
+          S.startSteps(stepOnce),
+        ]);
+        $("sensors-gate").hidden = true;               // fatto: si vede la guida
+        $("sensors-again").hidden = true;
+        window.toast("Sensori attivi: cammina!");
+      } catch (err) {
+        $("gate-error").textContent = err.message + ". Riprova, oppure controlla i permessi del browser.";
+        $("gate-error").hidden = false;
+      }
+    });
+    // "Continua senza": si chiude la schermata ma resta un pulsante per attivarla più tardi.
+    $("gate-skip").addEventListener("click", () => {
+      $("sensors-gate").hidden = true;
+      $("sensors-again").hidden = false;
+    });
+    $("sensors-again").addEventListener("click", () => { $("sensors-gate").hidden = false; });
+
+    $("qr-btn").addEventListener("click", async () => {
+      const box = $("qr-reader");
+      if (box.dataset.on === "1") { await S.stopQr(); box.dataset.on = ""; return; }
+      try {
+        box.dataset.on = "1";
+        await S.startQr("qr-reader", async (nodeId, kind) => {
+          await S.stopQr();
+          box.dataset.on = "";
+          if (kind === "dest") { window.toast("Questo QR indica una destinazione: scansionalo dalla home", true); return; }
+          reanchor(nodeId);
+        });
+      } catch (err) {
+        box.dataset.on = "";
+        window.toast(err.message, true);
+      }
+    });
+  }
+
+  init(); // lo script è in fondo alla pagina: il DOM esiste già
+})();

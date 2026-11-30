@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="o1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3BE2C3" stop-opacity=".30"/><stop offset="1" stop-color="#3BE2C3" stop-opacity="0"/></radialGradient>
+    <radialGradient id="o2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#238A96" stop-opacity=".22"/><stop offset="1" stop-color="#238A96" stop-opacity="0"/></radialGradient>
+    <radialGradient id="o3" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#152E4D" stop-opacity=".12"/><stop offset="1" stop-color="#152E4D" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="18" cy="18" r="1.4" fill="#238A96" fill-opacity=".22"/></pattern>
+    <radialGradient id="fade" cx="50%" cy="50%" r="60%"><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+    <mask id="m"><rect width="1600" height="900" fill="url(#fade)"/></mask>
+    <linearGradient id="veil" x1="0" x2="1"><stop offset=".30" stop-color="#F0F4F8" stop-opacity="0"/><stop offset=".42" stop-color="#F0F4F8" stop-opacity=".85"/><stop offset=".58" stop-color="#F0F4F8" stop-opacity=".85"/><stop offset=".70" stop-color="#F0F4F8" stop-opacity="0"/></linearGradient>
+    <linearGradient id="route" x1="0" x2="1"><stop offset="0" stop-color="#152E4D"/><stop offset=".55" stop-color="#238A96"/><stop offset="1" stop-color="#3BE2C3"/></linearGradient>
+  </defs>
+  <circle cx="200" cy="140" r="520" fill="url(#o1)"/>
+  <circle cx="1450" cy="780" r="560" fill="url(#o2)"/>
+  <circle cx="1500" cy="120" r="380" fill="url(#o3)"/>
+  <rect width="1600" height="900" fill="url(#dots)" mask="url(#m)"/>
+  <path d="M140 700 C400 700 380 260 700 260 S1000 640 1260 640 S1380 230 1460 220" fill="none" stroke="url(#route)" stroke-opacity=".55" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 15"/>
+  <g fill="#238A96">
+    <circle cx="140" cy="700" r="22" fill-opacity=".14"/><circle cx="140" cy="700" r="8" fill-opacity=".7"/>
+    <circle cx="700" cy="260" r="6" fill-opacity=".45"/>
+    <circle cx="1260" cy="640" r="6" fill-opacity=".45"/>
+    <circle cx="1460" cy="220" r="34" fill="#3BE2C3" fill-opacity=".22"/><circle cx="1460" cy="220" r="13" fill-opacity=".8"/><circle cx="1460" cy="220" r="5" fill="#fff"/>
+  </g>
+  <rect width="1600" height="900" fill="url(#veil)"/>
+</svg>

@@ -1,0 +1,74 @@
+/* Schermata di guida: classi e stile ripresi dal prototipo PathOS. */
+[hidden] { display: none !important; }
+.guide-screen { display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  gap: 16px; min-height: 66vh; padding: 4px 0 16px; }
+
+.nav-header { background: rgba(255,255,255,0.9); padding: 14px 32px; border-radius: 100px; text-align: center;
+  box-shadow: 0 8px 24px rgba(21,46,77,0.1); border: 1px solid var(--glass-border); }
+.nav-eyebrow { font-size: 12px; font-weight: 800; color: var(--teal-text); text-transform: uppercase; letter-spacing: 1.5px; }
+.nav-target { font-size: 20px; font-weight: 800; color: var(--brand-navy); margin-top: 2px; }
+
+.tracker-core { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; }
+/* Freccia con alone. L'alone è fermo (non ruota); in direzione giusta diventa verde e pulsa. */
+.arrow-wrap { position: relative; width: 230px; height: 230px; display: flex; align-items: center; justify-content: center; }
+.arrow-halo { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, rgba(35,138,150,.13) 0, rgba(35,138,150,.05) 45%, rgba(35,138,150,0) 70%);
+  transition: background .35s, transform .35s; }
+.arrow-wrap.on-target .arrow-halo { transform: scale(1.04);
+  background: radial-gradient(circle, rgba(59,226,195,.38) 0, rgba(59,226,195,.18) 42%, rgba(59,226,195,0) 70%); }
+/* anello che pulsa piano, solo in direzione giusta */
+.arrow-wrap::after { content: ""; position: absolute; inset: 22px; border-radius: 50%;
+  border: 3px solid rgba(59,226,195,.7); opacity: 0; }
+.arrow-wrap.on-target::after { animation: pathos-pulse 1.6s ease-out infinite; }
+@keyframes pathos-pulse { 0% { transform: scale(.8); opacity: .8; } 100% { transform: scale(1.12); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .arrow-wrap.on-target::after { animation: none; opacity: .5; } }
+
+.direction-arrow { position: relative; width: 160px; height: 160px;
+  transition: transform 0.12s linear;   /* breve: la bussola aggiorna di continuo */
+  filter: drop-shadow(0 12px 22px rgba(21,46,77,.30)); }
+.arrow-path { stroke: url(#arrow-nav); }
+.direction-arrow.on-target { filter: drop-shadow(0 10px 24px rgba(59,226,195,.6)); }
+.direction-arrow.on-target .arrow-path { stroke: url(#arrow-ok); }
+
+.distance-display { margin-top: 24px; font-size: 96px; font-weight: 800; letter-spacing: -4px; line-height: 1;
+  background: var(--gradient-brand); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; font-variant-numeric: tabular-nums; }
+.distance-unit { font-size: 28px; font-weight: 700; margin-left: 4px; letter-spacing: -1px;
+  color: var(--teal-text); -webkit-text-fill-color: var(--teal-text); }
+.nav-hint { margin-top: 12px; font-size: 22px; font-weight: 800; color: var(--brand-navy); transition: color .3s; }
+.nav-hint.on-target { color: var(--teal-text); }
+#nav-next { margin-top: 6px; font-weight: 700; min-height: 1.4em; }
+
+.nav-footer { display: flex; gap: 12px; width: 100%; max-width: 360px; }
+.btn-pill { flex: 1; padding: 16px; border-radius: 20px; text-align: center; text-decoration: none;
+  font: 700 16px var(--font-ui); border: 1px solid var(--glass-border); box-shadow: 0 8px 24px rgba(21,46,77,0.1); }
+.btn-scan { background: rgba(255,255,255,0.9); color: var(--brand-navy); cursor: pointer; }
+.btn-stop { background: rgba(255,240,240,0.9); color: var(--danger); border-color: rgba(255,59,48,0.2); flex: 0.4; }
+.arrival { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(240,244,248,0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.arrival-card { width: 100%; max-width: 360px; background: #fff; border-radius: 28px; padding: 32px 24px 24px;
+  text-align: center; box-shadow: 0 20px 50px rgba(21,46,77,0.18); border: 1px solid var(--glass-border); }
+.arrival-icon { width: 76px; height: 76px; margin: 0 auto 16px; border-radius: 50%; background: var(--gradient-brand);
+  color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(35,138,150,0.35); }
+.arrival-icon svg { width: 38px; height: 38px; }
+.arrival-title { font-size: 28px; font-weight: 800; color: var(--brand-navy); }
+.arrival-name { margin-top: 6px; font-size: 18px; font-weight: 700; color: var(--teal-text); }
+.arrival-desc { margin-top: 6px; font-size: 14px; color: var(--text-muted); min-height: 1em; }
+.arrival-home { display: block; margin-top: 22px; background: var(--brand-navy); color: #fff; border: none; }
+#qr-reader { width: 100%; max-width: 320px; border-radius: 20px; overflow: hidden; }
+
+/* Schermata "Attiva la bussola": più sfocata, la freccia dietro non deve distrarre */
+.sensors-gate { background: rgba(240,244,248,0.30); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+  align-items: flex-end; padding-bottom: max(24px, env(safe-area-inset-bottom)); }   /* la guida si intravede dietro */
+.sensors-gate .arrival-card { box-shadow: 0 -6px 40px rgba(21,46,77,0.16), 0 20px 50px rgba(21,46,77,0.18); }
+.sensors-gate .arrival-icon { width: 60px; height: 60px; margin-bottom: 12px; }
+.sensors-gate .arrival-icon svg { width: 30px; height: 30px; }
+.sensors-gate .arrival-title { font-size: 24px; }
+.sensors-gate .gate-text { min-height: 0; line-height: 1.45; font-size: 15px; }
+.sensors-gate .arrival-home { width: 100%; font-size: 17px; padding: 18px; cursor: pointer; background: var(--gradient-brand); }
+.gate-error { margin: 12px 0 0; font-size: 14px; font-weight: 700; color: var(--danger); }
+.btn-sensors { flex: none; width: 100%; max-width: 360px; margin-bottom: 12px; cursor: pointer; border: none;
+  background: var(--gradient-brand); color: #fff; box-shadow: 0 10px 25px rgba(35,138,150,0.3); }
+
+.prova-link { margin-top: 18px; background: none; border: none; box-shadow: none; padding: 12px 14px;
+  font: 700 13px var(--font-ui); color: var(--text-muted); cursor: pointer; text-decoration: underline; }

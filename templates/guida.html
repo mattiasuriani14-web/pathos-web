@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}PathOS - Guida{% endblock %}
+{% block nav %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guida.css') }}">{% endblock %}
+{% block content %}
+  <div id="guide-missing" class="glass-panel" hidden>
+    <p id="guide-missing-text"></p>
+    <a class="btn-main btn-link" href="{{ url_for('pages.index') }}">Torna alla home</a>
+  </div>
+
+  <section id="guide-screen" class="guide-screen">
+    <div class="nav-header">
+      <div class="nav-eyebrow">Destinazione</div>
+      <div id="nav-target" class="nav-target">…</div>
+    </div>
+
+    <div class="tracker-core">
+      <!-- Freccia: l'alone resta fermo, ruota solo la freccia. Verde = direzione giusta. -->
+      <div id="arrow-wrap" class="arrow-wrap">
+        <div class="arrow-halo" aria-hidden="true"></div>
+        <svg id="arrow" class="direction-arrow" viewBox="0 0 100 100" role="img" aria-label="Direzione da seguire">
+          <defs>
+            <linearGradient id="arrow-nav" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#152E4D"/><stop offset=".55" stop-color="#1D7480"/><stop offset="1" stop-color="#2FB8A8"/>
+            </linearGradient>
+            <linearGradient id="arrow-ok" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#14A08C"/><stop offset="1" stop-color="#4EEACB"/>
+            </linearGradient>
+          </defs>
+          <path class="arrow-path" d="M50 86 V20 M23 45 L50 17 L77 45" fill="none" stroke-width="16"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="distance-display"><span id="distance">–</span><span class="distance-unit">m</span></div>
+      <div id="nav-hint" class="nav-hint" role="status"></div>
+      <div id="nav-next" class="muted"></div>
+    </div>
+
+    <button id="sensors-again" type="button" class="btn-pill btn-sensors" hidden>Attiva bussola e passi</button>
+
+    <div class="nav-footer">
+      <button id="qr-btn" type="button" class="btn-pill btn-scan">Scansiona QR</button>
+      <a class="btn-pill btn-stop" href="{{ url_for('pages.index') }}">Esci</a>
+    </div>
+    <div id="qr-reader"></div>
+    <!-- All'avvio: finché la bussola non è attiva la guida è sfocata e c'è solo questo pulsante.
+         Il telefono chiede il permesso; senza bussola la freccia non può funzionare. -->
+    <div id="sensors-gate" class="arrival sensors-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
+      <div class="arrival-card">
+        <div class="arrival-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg></div>
+        <div id="gate-title" class="arrival-title">Attiva la bussola</div>
+        <div class="arrival-desc gate-text">Serve per orientare la freccia e contare i tuoi passi.
+          Il telefono ti chiederà il permesso: tocca <strong>Consenti</strong>.</div>
+        <button id="sensors-btn" type="button" class="btn-pill arrival-home">Attiva bussola e passi</button>
+        <p id="gate-error" class="gate-error" role="alert" hidden></p>
+        <button id="gate-skip" type="button" class="prova-link">Continua senza</button>
+      </div>
+    </div>
+
+    <!-- Schermata d'arrivo: compare quando la destinazione è raggiunta -->
+    <div id="arrival" class="arrival" hidden role="status">
+      <div class="arrival-card">
+        <div class="arrival-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <div class="arrival-title">Sei arrivato!</div>
+        <div id="arrival-name" class="arrival-name"></div>
+        <div id="arrival-desc" class="arrival-desc"></div>
+        <a class="btn-pill arrival-home" href="{{ url_for('pages.index') }}">Nuova destinazione</a>
+      </div>
+    </div>
+    <button id="prova-btn" type="button" class="prova-link">Modalità prova</button>
+  </section>
+
+  <div id="sim-panel" class="glass-panel" hidden>   {# visibile solo con /guida?prova=1 #}
+    <h2>Simulazione (per provare al PC)</h2>
+    <div class="field">
+      <label for="heading-range">Dove guarda il telefono: <span id="heading-out">0°</span> (0 = Nord, 90 = Est)</label>
+      <input id="heading-range" type="range" min="0" max="359" value="0">
+    </div>
+    <label class="check"><input id="compass-on" type="checkbox" checked> Bussola attiva</label>
+    <div class="actions" style="margin:12px 0">
+      <button id="step-btn" type="button">Fai un passo</button>
+      <button id="walk-btn" type="button">Cammina / Ferma</button>
+      <button id="reset-btn" type="button">Ricomincia</button>
+    </div>
+    <div class="row" style="align-items:flex-end">
+      <div class="field"><label for="qr-sim-select">Simula un QR su questo nodo</label><select id="qr-sim-select"></select></div>
+      <div class="field" style="flex:0 0 auto"><button id="qr-sim-btn" type="button">Sono qui</button></div>
+    </div>
+  </div>
+
+  <div id="step-panel" class="glass-panel" hidden>
+    <h2>Lunghezza del passo</h2>
+    <div class="row" style="align-items:flex-end">
+      <div class="field"><label for="step-length">Metri per passo</label>
+        <input id="step-length" type="number" step="0.01" min="0.2" max="1.5"></div>
+      <div class="field" style="flex:0 0 auto"><button id="step-length-save" type="button">Salva</button></div>
+    </div>
+    <p id="steps-out" class="muted">Passi rilevati: 0 (fai 20 passi e controlla)</p>
+    <p id="awake-out" class="muted" style="margin-bottom:0"></p>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/html5-qrcode.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/routing.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/guidance.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/sensors.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/guida.js') }}"></script>
+{% endblock %}

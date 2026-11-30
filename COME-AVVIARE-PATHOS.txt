@@ -1,0 +1,125 @@
+PATHOS - COME AVVIARE IL PROGETTO (Windows)
+==========================================
+
+Cartella del progetto (quella con app.py):
+  C:\Users\matti\progetti\pathos-web
+
+I comandi sono scritti per PowerShell (il terminale che usi di solito).
+Se usi il Prompt dei comandi (cmd) cambia solo l'attivazione del venv: vedi punto 2.
+
+
+------------------------------------------------------------
+A) OGNI VOLTA: AVVIARE PATHOS
+------------------------------------------------------------
+
+1. Vai nella cartella del progetto
+     cd C:\Users\matti\progetti\pathos-web
+
+2. Attiva l'ambiente virtuale (.venv)
+     PowerShell:   .venv\Scripts\Activate.ps1
+     cmd:          .venv\Scripts\activate.bat
+   Funziona se all'inizio della riga compare (.venv).
+
+3. Avvia il server
+
+   SOLO SUL PC:
+     flask --app app run
+     Poi apri nel browser:  http://127.0.0.1:5000
+
+   DAL TELEFONO (consigliato: PC collegato all'hotspot del telefono):
+     flask --app app run --host 0.0.0.0 --cert adhoc
+     Nel terminale compare una riga tipo:  Running on https://172.20.10.4:5000
+     Apri QUELL'indirizzo dal telefono, in una scheda ANONIMA.
+     Safari avvisa che il certificato non è sicuro:
+       "Mostra dettagli" -> "visita questo sito web" (è il tuo PC).
+
+4. Per fermare il server:  Ctrl + C
+
+
+------------------------------------------------------------
+B) DOPO AVER SCARICATO UN NUOVO ZIP
+------------------------------------------------------------
+
+1. Ferma il server (Ctrl + C).
+2. Apri lo zip con doppio clic, seleziona tutto (Ctrl + A), copia (Ctrl + C),
+   incolla nella cartella con app.py (Ctrl + V) -> "Sostituisci i file".
+   NON usare "Estrai tutto": crea un'altra cartella pathos-web dentro.
+3. Solo se sono cambiate le misure / i punti (seed.py), ricrea il database:
+     flask --app app init-db
+     flask --app app seed
+     flask --app app create-admin admin      (chiede la password 2 volte)
+   ATTENZIONE: init-db cancella tutto il database (anche le modifiche fatte in admin).
+4. Riavvia il server (punto A3) e apri il sito in una scheda ANONIMA.
+
+
+------------------------------------------------------------
+C) PRIMA VOLTA SU UN PC NUOVO
+------------------------------------------------------------
+
+1. Installa Python 3 (python.org, spunta "Add Python to PATH").
+2. Nella cartella del progetto:
+     python -m venv .venv
+     .venv\Scripts\Activate.ps1          (in cmd: .venv\Scripts\activate.bat)
+     pip install -r requirements.txt
+3. Controlla che in static\vendor ci siano le librerie:
+     leaflet.js, leaflet.css, html5-qrcode.min.js
+4. Crea il database:
+     flask --app app init-db
+     flask --app app seed
+     flask --app app create-admin admin
+5. Avvia come al punto A3.
+
+
+------------------------------------------------------------
+D) PROVARE DAL PC, SENZA TELEFONO (anche a casa)
+------------------------------------------------------------
+
+Aggiungi &prova=1 all'indirizzo della guida, ad esempio:
+  http://127.0.0.1:5000/guida?from=1&to=13&prova=1
+Compaiono lo slider della direzione e i pulsanti "Fai un passo" / "Sono qui".
+Oppure, nella guida, tocca il link "Modalità prova" in basso.
+
+
+------------------------------------------------------------
+E) TEST AUTOMATICI
+------------------------------------------------------------
+
+  python -m pytest
+  node tests\routing.test.js
+  node tests\guidance.test.js
+  node tests\guida.smoke.test.js
+  node tests\home.smoke.test.js
+  node tests\coords.test.js
+
+
+------------------------------------------------------------
+F) SE QUALCOSA NON VA
+------------------------------------------------------------
+
+"flask" non è riconosciuto
+  -> Il .venv non è attivo: ripeti il punto A2.
+
+PowerShell dice che l'esecuzione di script è disabilitata
+  -> Lancia una volta:  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+     poi di nuovo  .venv\Scripts\Activate.ps1
+
+"Connessione assente: riprova" nella ricerca / pagina ferma sui "..."
+  -> Il server è spento: guarda il terminale e riavvialo (punto A3).
+
+Il sito mostra ancora la versione vecchia
+  -> Apri in una scheda anonima, oppure sul PC: F12 -> Application ->
+     Service Workers -> Unregister, poi Ctrl + F5.
+
+--cert adhoc dà errore su "cryptography"
+  -> pip install cryptography
+
+Il telefono non apre https://172.20.10.x:5000
+  -> PC e telefono devono essere sulla stessa rete (hotspot del telefono).
+     Se Windows chiede il permesso del firewall, accetta.
+
+Errore 1033 con cloudflared (tunnel)
+  -> La rete (es. Wi-Fi dell'università) blocca il tunnel: usa l'hotspot
+     con il punto A3 "DAL TELEFONO", senza tunnel.
+
+Login admin
+  -> http://127.0.0.1:5000/admin  (utente: admin, password scelta con create-admin)

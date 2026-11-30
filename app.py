@@ -90,7 +90,7 @@ def create_app(test_config=None, instance_path=None):
 
     @app.cli.command("seed")
     def seed_cmd():
-        """Inserisce i dati di esempio."""
+        """Inserisce i dati reali del Piano Terra."""
         seed.seed_data(db.get_db())
         click.echo("Dati del Piano Terra inseriti.")
 

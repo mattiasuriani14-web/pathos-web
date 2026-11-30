@@ -2,7 +2,7 @@ PATHOS - COME AVVIARE IL PROGETTO (Windows)
 ==========================================
 
 Cartella del progetto (quella con app.py):
-  C:\Users\matti\progetti\pathos-web
+  C:\Users\matti\progetti_web\pathos-web
 
 I comandi sono scritti per PowerShell (il terminale che usi di solito).
 Se usi il Prompt dei comandi (cmd) cambia solo l'attivazione del venv: vedi punto 2.
@@ -13,7 +13,7 @@ A) OGNI VOLTA: AVVIARE PATHOS
 ------------------------------------------------------------
 
 1. Vai nella cartella del progetto
-     cd C:\Users\matti\progetti\pathos-web
+     cd C:\Users\matti\progetti_web\pathos-web
 
 2. Attiva l'ambiente virtuale (.venv)
      PowerShell:   .venv\Scripts\Activate.ps1

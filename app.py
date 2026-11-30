@@ -92,7 +92,7 @@ def create_app(test_config=None, instance_path=None):
     def seed_cmd():
         """Inserisce i dati di esempio."""
         seed.seed_data(db.get_db())
-        click.echo("Dati di esempio inseriti.")
+        click.echo("Dati del Piano Terra inseriti.")
 
     @app.cli.command("create-admin")
     @click.argument("username")

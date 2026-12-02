@@ -47,7 +47,7 @@ Il gestore dell'edificio descrive il piano come un **grafo** (punti e corridoi) 
   7 giorni (grafico) e destinazioni più cercate.
 - **Segnalazioni** con workflow *Nuova → In corso → Risolta* e un clic per disattivare il punto segnalato.
 
-<p align="center"><img src="docs/admin.png" width="720" alt="Area admin: panoramica con numeri, grafico dei percorsi e destinazioni più cercate"></p>
+<p align="center"><img src="docs/admin.png" width="760" alt="Area admin: panoramica con numeri, grafico dei percorsi e destinazioni più cercate"></p>
 - Planimetria interattiva (Leaflet) su cui posizionare i punti con un clic.
 - **CRUD** completo di punti e collegamenti, con coordinate e lunghezze in metri.
 - Disattivazione temporanea di un punto o di un tratto (es. corridoio chiuso): i percorsi lo evitano.

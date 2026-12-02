@@ -1,124 +1,192 @@
 {% extends "base.html" %}
-{% block title %}PathOS - Dashboard{% endblock %}
+{% block title %}PathOS - Amministrazione{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block nav %}{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 {% endblock %}
 {% block content %}
-  <div class="row" style="align-items:center;justify-content:space-between">
-    <h1 style="flex:1">Dashboard</h1>
-    <button id="logout-btn" type="button" style="flex:0 0 auto">Esci</button>
-  </div>
-
-  <!-- Panoramica: numeri principali, percorsi degli ultimi 7 giorni, destinazioni più cercate -->
-  <section class="glass-panel" aria-labelledby="overview-title">
-    <h2 id="overview-title">Panoramica</h2>
-    <div class="kpis">
-      <div class="kpi"><span class="kpi-label">Punti attivi</span><span id="kpi-nodes" class="kpi-value">–</span><span id="kpi-nodes-sub" class="kpi-sub"></span></div>
-      <div class="kpi"><span class="kpi-label">Collegamenti chiusi</span><span id="kpi-edges" class="kpi-value">–</span><span id="kpi-edges-sub" class="kpi-sub"></span></div>
-      <div class="kpi kpi-alert" id="kpi-reports-box"><span class="kpi-label">Segnalazioni da gestire</span><span id="kpi-reports" class="kpi-value">–</span><span id="kpi-reports-sub" class="kpi-sub"></span></div>
-      <div class="kpi"><span class="kpi-label">Percorsi (7 giorni)</span><span id="kpi-trips" class="kpi-value">–</span><span id="kpi-trips-sub" class="kpi-sub"></span></div>
+<div class="adm">
+  <!-- Menu laterale: ogni voce apre una sezione (indirizzo #sezione, resta dopo un aggiornamento) -->
+  <aside class="adm-side">
+    <a class="adm-brand" href="{{ url_for('pages.index') }}">
+      <img src="{{ url_for('static', filename='img/icon-192.png') }}" alt="" width="32" height="32">
+      <span>PathOS <small>Amministrazione</small></span>
+    </a>
+    <nav class="adm-nav" aria-label="Sezioni">
+      <a href="#panoramica" data-view="panoramica">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Panoramica</span></a>
+      <a href="#segnalazioni" data-view="segnalazioni">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>
+        <span>Segnalazioni</span><b id="nav-badge" class="nav-badge" hidden></b></a>
+      <a href="#punti" data-view="punti">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <span>Punti e mappa</span></a>
+      <a href="#collegamenti" data-view="collegamenti">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 6h9M6.8 7.8l10.4 8.4"/></svg>
+        <span>Collegamenti</span></a>
+      <a href="#planimetria" data-view="planimetria">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z"/><path d="M9 3v16M15 5v16"/></svg>
+        <span>Planimetria</span></a>
+    </nav>
+    <div class="adm-side-foot">
+      <a class="side-link" href="{{ url_for('pages.index') }}">Apri l'app</a>
+      <button id="logout-btn" type="button" class="side-link">Esci</button>
     </div>
-    <div class="overview-grid">
+  </aside>
+
+  <div class="adm-main">
+    <header class="adm-top">
       <div>
-        <h3 class="sub-title">Percorsi avviati, ultimi 7 giorni</h3>
-        <div id="trips-chart" class="bars" role="img" aria-label="Percorsi avviati negli ultimi 7 giorni"></div>
+        <p id="floor-name" class="adm-eyebrow">Piano</p>
+        <h1 id="view-title">Panoramica</h1>
+        <p id="view-desc" class="adm-desc"></p>
       </div>
-      <div>
-        <h3 class="sub-title">Destinazioni più cercate</h3>
-        <ol id="top-dest" class="top-list"></ol>
-      </div>
-    </div>
-  </section>
+    </header>
 
-  <!-- Segnalazioni degli utenti: nuova -> in corso -> risolta -->
-  <section class="glass-panel" aria-labelledby="reports-title">
-    <div class="panel-head">
-      <h2 id="reports-title">Segnalazioni</h2>
-      <div class="field filter"><label for="reports-filter">Mostra</label>
-        <select id="reports-filter">
-          <option value="open">Da gestire</option>
-          <option value="nuova">Nuove</option>
-          <option value="in_corso">In corso</option>
-          <option value="risolta">Risolte</option>
-          <option value="all">Tutte</option>
-        </select></div>
-    </div>
-    <p class="muted">Arrivano dal pulsante "Segnala un problema" della guida. Se un passaggio è davvero chiuso,
-      disattiva il punto: i percorsi lo eviteranno finché non lo riattivi.</p>
-    <div class="table-wrap">
-      <table><thead><tr><th>Quando</th><th>Problema</th><th>Dove</th><th>Nota</th><th>Stato</th><th></th></tr></thead>
-      <tbody id="reports-body"></tbody></table>
-    </div>
-    <p id="reports-empty" class="muted empty" hidden>Nessuna segnalazione in questa vista.</p>
-  </section>
-
-  <div class="glass-panel">
-    <h2>Nodi</h2>
-    <p class="muted">Clicca sulla mappa per scegliere la posizione, oppure su un nodo per modificarlo.
-      Linee grigie = archi attivi, rosse tratteggiate = disabilitati.</p>
-    <div id="admin-map" data-static-base="{{ url_for('static', filename='') }}"></div>
-
-    <form id="floor-form" style="margin-top:16px">
-      <h2 style="font-size:15px">Dimensioni reali e orientamento</h2>
-      <div class="row">
-        <div class="field"><label for="floor-width-m">Larghezza reale della planimetria (metri)</label>
-          <input id="floor-width-m" type="number" step="any" min="0"></div>
-        <div class="field"><label for="floor-north">Orientamento (gradi dal Nord)</label>
-          <input id="floor-north" type="number" step="any"></div>
+    <!-- ═════════ PANORAMICA ═════════ -->
+    <section class="adm-view" data-view="panoramica" hidden>
+      <div class="kpis">
+        <a class="kpi" href="#punti"><span class="kpi-label">Punti attivi</span><span id="kpi-nodes" class="kpi-value">–</span><span id="kpi-nodes-sub" class="kpi-sub"></span></a>
+        <a class="kpi" href="#collegamenti"><span class="kpi-label">Collegamenti chiusi</span><span id="kpi-edges" class="kpi-value">–</span><span id="kpi-edges-sub" class="kpi-sub"></span></a>
+        <a class="kpi" id="kpi-reports-box" href="#segnalazioni"><span class="kpi-label">Segnalazioni da gestire</span><span id="kpi-reports" class="kpi-value">–</span><span id="kpi-reports-sub" class="kpi-sub"></span></a>
+        <div class="kpi"><span class="kpi-label">Percorsi · 7 giorni</span><span id="kpi-trips" class="kpi-value">–</span><span id="kpi-trips-sub" class="kpi-sub"></span></div>
       </div>
-      <p id="floor-size-out" class="muted"></p>
-      <details class="muted" style="margin-bottom:12px"><summary><strong>Come si compilano</strong></summary>
-        <p><strong>Larghezza:</strong> i metri reali che corrispondono alla larghezza dell'immagine, da bordo sinistro
-        a bordo destro. L'immagine deve avere le proporzioni reali dell'edificio.</p>
-        <p><strong>Orientamento:</strong> è la direzione verso cui punta l'ALTO della planimetria (0 = Nord, 90 = Est).
-        Mettiti in un corridoio e leggi la bussola del telefono lungo di esso. Sulla mappa quel corridoio ha una direzione
-        (0 = verso l'alto, 90 = verso destra). Orientamento = bussola − direzione sulla mappa. Esempio: corridoio verso
-        destra sulla mappa (90°) e bussola a 135° → orientamento 45°.</p>
-      </details>
-      <div class="actions"><button class="btn-main" type="submit">Salva</button></div>
-    </form>
+      <div class="grid-2-1">
+        <div class="card">
+          <div class="card-head"><h2>Percorsi avviati</h2><span class="card-note">ultimi 7 giorni</span></div>
+          <div id="trips-chart" class="bars" role="img" aria-label="Percorsi avviati negli ultimi 7 giorni"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Destinazioni più cercate</h2></div>
+          <ol id="top-dest" class="top-list"></ol>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Ultime segnalazioni</h2><a class="card-link" href="#segnalazioni">Vedi tutte</a></div>
+        <ul id="recent-reports" class="recent"></ul>
+      </div>
+    </section>
 
-    <form id="node-form" style="margin-top:24px">
-      <input type="hidden" id="node-id">
-      <div class="row">
-        <div class="field"><label for="node-name">Nome</label><input id="node-name" type="text" required maxlength="80"></div>
-        <div class="field"><label for="node-type">Tipo</label><select id="node-type"></select></div>
-        <div class="field"><label for="node-floor">Piano</label><select id="node-floor"></select></div>
+    <!-- ═════════ SEGNALAZIONI ═════════ -->
+    <section class="adm-view" data-view="segnalazioni" hidden>
+      <div id="report-chips" class="chips" role="group" aria-label="Filtra le segnalazioni"></div>
+      <div class="card card-flush">
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Quando</th><th>Problema</th><th>Dove</th><th>Nota</th><th>Stato</th><th class="right">Azioni</th></tr></thead>
+            <tbody id="reports-body"></tbody>
+          </table>
+        </div>
+        <p id="reports-empty" class="empty" hidden>Nessuna segnalazione in questa vista.</p>
       </div>
-      <div class="row">
-        <div class="field"><label for="node-x">X (metri)</label><input id="node-x" type="number" step="0.1"></div>
-        <div class="field"><label for="node-y">Y (metri)</label><input id="node-y" type="number" step="0.1"></div>
-        <div class="field"><label for="node-contact">Contatto</label><input id="node-contact" type="text" maxlength="120"></div>
-      </div>
-      <div class="field"><label for="node-desc">Descrizione</label><input id="node-desc" type="text" maxlength="200"></div>
-      <label class="check"><input id="node-enabled" type="checkbox" checked> Abilitato</label>
-      <div class="actions" style="margin-top:12px">
-        <button class="btn-main" type="submit" id="node-save">Aggiungi nodo</button>
-        <button type="button" id="node-reset">Annulla modifica</button>
-      </div>
-    </form>
+    </section>
 
-    <div class="table-wrap" style="margin-top:16px">
-      <table><thead><tr><th>ID</th><th>Nome</th><th>Tipo</th><th>X (m)</th><th>Y (m)</th><th>Contatto</th><th>Attivo</th><th></th></tr></thead>
-      <tbody id="nodes-body"></tbody></table>
-    </div>
+    <!-- ═════════ PUNTI E MAPPA ═════════ -->
+    <section class="adm-view" data-view="punti" hidden>
+      <div class="map-layout">
+        <div class="card card-flush map-card">
+          <div id="admin-map" data-static-base="{{ url_for('static', filename='') }}"></div>
+          <div class="map-legend">
+            <span><i class="dot dot-on"></i>Attivo</span><span><i class="dot dot-off"></i>Disattivato</span>
+            <span><i class="line line-on"></i>Collegamento</span><span><i class="line line-off"></i>Chiuso</span>
+          </div>
+        </div>
+
+        <div class="card side-panel">
+          <!-- Elenco dei punti -->
+          <div id="node-list-panel">
+            <div class="card-head"><h2>Punti <span id="node-count" class="count"></span></h2>
+              <button id="node-new" type="button" class="btn btn-primary btn-sm">+ Nuovo punto</button></div>
+            <div class="filters">
+              <input id="node-search" type="search" placeholder="Cerca per nome" aria-label="Cerca un punto">
+              <select id="node-type-filter" aria-label="Filtra per tipo"></select>
+            </div>
+            <ul id="node-list" class="node-list"></ul>
+            <p class="hint">Clicca un punto sulla mappa o nell'elenco per modificarlo.</p>
+          </div>
+
+          <!-- Scheda del punto (nuovo o modifica) -->
+          <form id="node-form" hidden>
+            <div class="card-head">
+              <button id="node-back" type="button" class="btn-back" aria-label="Torna all'elenco">‹ Elenco</button>
+              <h2 id="node-form-title">Nuovo punto</h2>
+            </div>
+            <input type="hidden" id="node-id">
+            <div class="field"><label for="node-name">Nome</label><input id="node-name" type="text" required maxlength="80"></div>
+            <div class="form-row">
+              <div class="field"><label for="node-type">Tipo</label><select id="node-type"></select></div>
+              <div class="field"><label for="node-floor">Piano</label><select id="node-floor"></select></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="node-x">X (metri)</label><input id="node-x" type="number" step="0.1"></div>
+              <div class="field"><label for="node-y">Y (metri)</label><input id="node-y" type="number" step="0.1"></div>
+            </div>
+            <p class="hint">Clicca sulla mappa per spostare il punto.</p>
+            <div class="field"><label for="node-desc">Descrizione</label><input id="node-desc" type="text" maxlength="200"></div>
+            <div class="field"><label for="node-contact">Contatto</label><input id="node-contact" type="text" maxlength="120" placeholder="Docente, email o interno"></div>
+            <label class="switch-row"><span>Attivo nei percorsi</span>
+              <span class="switch"><input id="node-enabled" type="checkbox" checked><span></span></span></label>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="node-save">Aggiungi punto</button>
+              <button type="button" id="node-delete" class="btn btn-danger" hidden>Elimina</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ COLLEGAMENTI ═════════ -->
+    <section class="adm-view" data-view="collegamenti" hidden>
+      <form id="edge-form" class="card edge-new">
+        <h2>Nuovo collegamento</h2>
+        <div class="field"><label for="edge-from">Da</label><select id="edge-from" required></select></div>
+        <div class="field"><label for="edge-to">A</label><select id="edge-to" required></select></div>
+        <div class="field"><label for="edge-weight">Lunghezza (m)</label><input id="edge-weight" type="number" step="any" min="0" placeholder="automatica"></div>
+        <button class="btn btn-primary" type="submit">Aggiungi</button>
+      </form>
+      <div class="card card-flush">
+        <div class="card-head card-head-pad"><h2>Collegamenti <span id="edge-count" class="count"></span></h2>
+          <input id="edge-search" type="search" placeholder="Cerca un punto" aria-label="Cerca un collegamento"></div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Collegamento</th><th>Lunghezza (m)</th><th>Stato</th><th class="right">Azioni</th></tr></thead>
+            <tbody id="edges-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ PLANIMETRIA ═════════ -->
+    <section class="adm-view" data-view="planimetria" hidden>
+      <div class="grid-1-1">
+        <form id="floor-form" class="card">
+          <h2>Dimensioni e orientamento</h2>
+          <div class="field"><label for="floor-width-m">Larghezza reale della planimetria (metri)</label>
+            <input id="floor-width-m" type="number" step="any" min="0"></div>
+          <div class="field"><label for="floor-north">Orientamento (gradi dal Nord)</label>
+            <input id="floor-north" type="number" step="any"></div>
+          <p id="floor-size-out" class="hint"></p>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+        </form>
+        <div class="card help">
+          <h2>Come si compilano</h2>
+          <p><strong>Larghezza:</strong> i metri reali da bordo sinistro a bordo destro dell'immagine. L'immagine deve avere
+            le proporzioni reali dell'edificio: da qui si ricava la scala (pixel per metro).</p>
+          <p><strong>Orientamento:</strong> dove punta l'alto della planimetria (0 = Nord, 90 = Est). Mettiti in un corridoio e
+            leggi la bussola lungo di esso. Orientamento = bussola − direzione del corridoio sulla mappa
+            (0 = verso l'alto, 90 = verso destra). Esempio: corridoio verso destra (90°) e bussola a 135° → 45°.</p>
+          <figure class="floor-preview">
+            <img id="floor-preview" alt="Planimetria del piano" data-static-base="{{ url_for('static', filename='') }}">
+            <figcaption id="floor-preview-cap"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
   </div>
-
-  <div class="glass-panel">
-    <h2>Percorsi (archi)</h2>
-    <form id="edge-form" class="row" style="align-items:flex-end">
-      <div class="field"><label for="edge-from">Da</label><select id="edge-from" required></select></div>
-      <div class="field"><label for="edge-to">A</label><select id="edge-to" required></select></div>
-      <div class="field"><label for="edge-weight">Lunghezza in metri (vuoto = distanza in linea retta)</label><input id="edge-weight" type="number" step="any" min="0"></div>
-      <div class="field" style="flex:0 0 auto"><button class="btn-main" type="submit">Aggiungi arco</button></div>
-    </form>
-    <div class="table-wrap">
-      <table><thead><tr><th>Collegamento</th><th>Lunghezza (m)</th><th>Attivo</th><th></th></tr></thead>
-      <tbody id="edges-body"></tbody></table>
-    </div>
-  </div>
+</div>
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='vendor/leaflet.js') }}"></script>

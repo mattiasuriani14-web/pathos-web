@@ -5,6 +5,8 @@
 
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS reports;
+DROP TABLE IF EXISTS trips;
 DROP TABLE IF EXISTS edges;
 DROP TABLE IF EXISTS nodes;
 DROP TABLE IF EXISTS floors;
@@ -49,6 +51,29 @@ CREATE TABLE edges (
     UNIQUE (from_node, to_node)
 );
 
+-- Segnalazioni degli utenti durante la guida ("corridoio chiuso", ...).
+-- Workflow gestito dall'admin: nuova -> in_corso -> risolta.
+CREATE TABLE reports (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    node_id    INTEGER REFERENCES nodes(id) ON DELETE SET NULL,   -- punto più vicino a chi segnala
+    category   TEXT NOT NULL CHECK (category IN ('chiuso','bloccato','indicazione','altro')),
+    note       TEXT CHECK (note IS NULL OR length(note) <= 300),
+    status     TEXT NOT NULL DEFAULT 'nuova' CHECK (status IN ('nuova','in_corso','risolta')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT
+);
+
+-- Percorsi avviati: solo partenza, arrivo e ora (nessun dato personale). Servono alle statistiche.
+CREATE TABLE trips (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_node    INTEGER REFERENCES nodes(id) ON DELETE SET NULL,
+    to_node      INTEGER REFERENCES nodes(id) ON DELETE SET NULL,
+    avoid_stairs INTEGER NOT NULL DEFAULT 0 CHECK (avoid_stairs IN (0,1)),
+    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX idx_nodes_floor ON nodes(floor_id);
 CREATE INDEX idx_edges_from  ON edges(from_node);
 CREATE INDEX idx_edges_to    ON edges(to_node);
+CREATE INDEX idx_reports_status ON reports(status);
+CREATE INDEX idx_trips_created ON trips(created_at);

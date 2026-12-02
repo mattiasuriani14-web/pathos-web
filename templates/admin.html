@@ -3,12 +3,56 @@
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 {% endblock %}
 {% block content %}
   <div class="row" style="align-items:center;justify-content:space-between">
     <h1 style="flex:1">Dashboard</h1>
     <button id="logout-btn" type="button" style="flex:0 0 auto">Esci</button>
   </div>
+
+  <!-- Panoramica: numeri principali, percorsi degli ultimi 7 giorni, destinazioni più cercate -->
+  <section class="glass-panel" aria-labelledby="overview-title">
+    <h2 id="overview-title">Panoramica</h2>
+    <div class="kpis">
+      <div class="kpi"><span class="kpi-label">Punti attivi</span><span id="kpi-nodes" class="kpi-value">–</span><span id="kpi-nodes-sub" class="kpi-sub"></span></div>
+      <div class="kpi"><span class="kpi-label">Collegamenti chiusi</span><span id="kpi-edges" class="kpi-value">–</span><span id="kpi-edges-sub" class="kpi-sub"></span></div>
+      <div class="kpi kpi-alert" id="kpi-reports-box"><span class="kpi-label">Segnalazioni da gestire</span><span id="kpi-reports" class="kpi-value">–</span><span id="kpi-reports-sub" class="kpi-sub"></span></div>
+      <div class="kpi"><span class="kpi-label">Percorsi (7 giorni)</span><span id="kpi-trips" class="kpi-value">–</span><span id="kpi-trips-sub" class="kpi-sub"></span></div>
+    </div>
+    <div class="overview-grid">
+      <div>
+        <h3 class="sub-title">Percorsi avviati, ultimi 7 giorni</h3>
+        <div id="trips-chart" class="bars" role="img" aria-label="Percorsi avviati negli ultimi 7 giorni"></div>
+      </div>
+      <div>
+        <h3 class="sub-title">Destinazioni più cercate</h3>
+        <ol id="top-dest" class="top-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Segnalazioni degli utenti: nuova -> in corso -> risolta -->
+  <section class="glass-panel" aria-labelledby="reports-title">
+    <div class="panel-head">
+      <h2 id="reports-title">Segnalazioni</h2>
+      <div class="field filter"><label for="reports-filter">Mostra</label>
+        <select id="reports-filter">
+          <option value="open">Da gestire</option>
+          <option value="nuova">Nuove</option>
+          <option value="in_corso">In corso</option>
+          <option value="risolta">Risolte</option>
+          <option value="all">Tutte</option>
+        </select></div>
+    </div>
+    <p class="muted">Arrivano dal pulsante "Segnala un problema" della guida. Se un passaggio è davvero chiuso,
+      disattiva il punto: i percorsi lo eviteranno finché non lo riattivi.</p>
+    <div class="table-wrap">
+      <table><thead><tr><th>Quando</th><th>Problema</th><th>Dove</th><th>Nota</th><th>Stato</th><th></th></tr></thead>
+      <tbody id="reports-body"></tbody></table>
+    </div>
+    <p id="reports-empty" class="muted empty" hidden>Nessuna segnalazione in questa vista.</p>
+  </section>
 
   <div class="glass-panel">
     <h2>Nodi</h2>

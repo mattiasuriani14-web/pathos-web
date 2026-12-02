@@ -257,3 +257,80 @@ def delete_edge(edge_id):
     if cur.rowcount == 0:
         return jsonify(error="Arco non trovato"), 404
     return "", 204
+
+
+# ───────────────────────── SEGNALAZIONI ─────────────────────────
+REPORT_STATUSES = ("nuova", "in_corso", "risolta")
+
+
+@bp.get("/reports")
+def list_reports():
+    """Elenco segnalazioni, le più recenti prima. ?status=nuova|in_corso|risolta per filtrare."""
+    status = request.args.get("status")
+    if status is not None and status not in REPORT_STATUSES:
+        return _bad({"status": f"uno tra {list(REPORT_STATUSES)}"})
+    sql = """SELECT r.*, n.name AS node_name, n.enabled AS node_enabled
+             FROM reports r LEFT JOIN nodes n ON n.id = r.node_id"""
+    args = ()
+    if status:
+        sql += " WHERE r.status = ?"
+        args = (status,)
+    rows = get_db().execute(sql + " ORDER BY r.created_at DESC, r.id DESC", args).fetchall()
+    return jsonify([dict(r) for r in rows])
+
+
+@bp.patch("/reports/<int:report_id>")
+def update_report(report_id):
+    data = _json()
+    if not data or data.get("status") not in REPORT_STATUSES:
+        return _bad({"status": f"uno tra {list(REPORT_STATUSES)}"})
+    db = get_db()
+    cur = db.execute("UPDATE reports SET status = ?, updated_at = datetime('now') WHERE id = ?",
+                     (data["status"], report_id))
+    db.commit()
+    if cur.rowcount == 0:
+        return jsonify(error="Segnalazione non trovata"), 404
+    row = db.execute("SELECT * FROM reports WHERE id = ?", (report_id,)).fetchone()
+    return jsonify(dict(row))
+
+
+@bp.delete("/reports/<int:report_id>")
+def delete_report(report_id):
+    db = get_db()
+    cur = db.execute("DELETE FROM reports WHERE id = ?", (report_id,))
+    db.commit()
+    if cur.rowcount == 0:
+        return jsonify(error="Segnalazione non trovata"), 404
+    return "", 204
+
+
+# ───────────────────────── STATISTICHE (dashboard) ─────────────────────────
+@bp.get("/stats")
+def stats():
+    """Numeri per la dashboard: stato della mappa, segnalazioni aperte, uso della guida."""
+    db = get_db()
+    one = lambda sql: db.execute(sql).fetchone()[0]   # noqa: E731
+    # Ultimi 7 giorni, compreso oggi, anche quelli senza percorsi (0).
+    days = db.execute(
+        """WITH RECURSIVE d(n) AS (SELECT 6 UNION ALL SELECT n - 1 FROM d WHERE n > 0)
+           SELECT date('now', '-' || n || ' days') AS day,
+                  (SELECT COUNT(*) FROM trips t WHERE date(t.created_at) = date('now', '-' || n || ' days')) AS trips
+           FROM d"""
+    ).fetchall()
+    top = db.execute(
+        """SELECT n.id, n.name, COUNT(*) AS trips
+           FROM trips t JOIN nodes n ON n.id = t.to_node
+           GROUP BY n.id ORDER BY trips DESC, n.name LIMIT 5"""
+    ).fetchall()
+    return jsonify(
+        nodes=one("SELECT COUNT(*) FROM nodes"),
+        nodes_off=one("SELECT COUNT(*) FROM nodes WHERE enabled = 0"),
+        edges=one("SELECT COUNT(*) FROM edges"),
+        edges_off=one("SELECT COUNT(*) FROM edges WHERE enabled = 0"),
+        reports_open=one("SELECT COUNT(*) FROM reports WHERE status <> 'risolta'"),
+        reports_new=one("SELECT COUNT(*) FROM reports WHERE status = 'nuova'"),
+        trips_total=one("SELECT COUNT(*) FROM trips"),
+        trips_7d=sum(d["trips"] for d in days),
+        trips_by_day=[dict(d) for d in days],
+        top_destinations=[dict(r) for r in top],
+    )

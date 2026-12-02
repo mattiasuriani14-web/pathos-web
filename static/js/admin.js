@@ -1,4 +1,4 @@
-// Dashboard admin: CRUD di nodi e archi + picker posizione su mappa Leaflet.
+// Dashboard admin: panoramica, segnalazioni, CRUD di nodi e archi + picker posizione su mappa Leaflet.
 (function () {
   "use strict";
 
@@ -9,7 +9,10 @@
     stairs: "Scale", elevator: "Ascensore", entrance: "Ingresso",
   };
 
-  const state = { floors: [], nodes: [], edges: [], map: null, layer: null, picker: null };
+  const REPORT_LABELS = { chiuso: "Passaggio chiuso", bloccato: "Porta bloccata", indicazione: "Indicazione sbagliata", altro: "Altro" };
+  const STATUS_LABELS = { nuova: "Nuova", in_corso: "In corso", risolta: "Risolta" };
+
+  const state = { floors: [], nodes: [], edges: [], reports: [], stats: null, map: null, layer: null, picker: null };
 
   // ── Helper DOM sicuro: i figli stringa diventano nodi di testo (mai HTML) ──
   function el(tag, props, ...children) {
@@ -56,19 +59,25 @@
   }
 
   async function loadAll() {
-    const [graph, nodes, edges] = await Promise.all([
+    const [graph, nodes, edges, reports, stats] = await Promise.all([
       api("GET", "/api/graph"),
       api("GET", "/api/admin/nodes"),
       api("GET", "/api/admin/edges"),
+      api("GET", "/api/admin/reports"),
+      api("GET", "/api/admin/stats"),
     ]);
     state.floors = graph.floors;
     state.nodes = nodes;
     state.edges = edges;
+    state.reports = reports;
+    state.stats = stats;
     renderAll();
   }
 
   // ── Rendering ────────────────────────────────────────────────────────
   function renderAll() {
+    renderOverview();
+    renderReports();
     renderSelects();
     renderFloorSettings();
     renderNodesTable();
@@ -90,6 +99,90 @@
     fillSelect($("edge-from"), opts, true);
     fillSelect($("edge-to"), opts, true);
   }
+
+  // ── Panoramica ───────────────────────────────────────────────────────
+  function renderOverview() {
+    const st = state.stats;
+    if (!st) return;
+    $("kpi-nodes").textContent = String(st.nodes - st.nodes_off);
+    $("kpi-nodes-sub").textContent = "su " + st.nodes + (st.nodes_off ? " · " + st.nodes_off + " disattivati" : "");
+    $("kpi-edges").textContent = String(st.edges_off);
+    $("kpi-edges-sub").textContent = "su " + st.edges + " collegamenti";
+    $("kpi-reports").textContent = String(st.reports_open);
+    $("kpi-reports-sub").textContent = st.reports_new ? st.reports_new + (st.reports_new === 1 ? " nuova" : " nuove") : "nessuna nuova";
+    $("kpi-reports-box").classList.toggle("has-alert", st.reports_new > 0);
+    $("kpi-trips").textContent = String(st.trips_7d);
+    $("kpi-trips-sub").textContent = st.trips_total + " in totale";
+
+    // Grafico a barre: ogni giorno è alto in proporzione al giorno con più percorsi.
+    const max = Math.max(1, ...st.trips_by_day.map((d) => d.trips));
+    const days = st.trips_by_day;
+    $("trips-chart").setAttribute("aria-label", "Percorsi avviati negli ultimi 7 giorni: " +
+      days.map((d) => dayLabel(d.day) + " " + d.trips).join(", "));
+    $("trips-chart").replaceChildren(...days.map((d, i) => {
+      const fill = el("div", { className: "bar-fill" });
+      fill.style.height = Math.round((d.trips / max) * 100) + "%";
+      return el("div", { className: "bar" + (i === days.length - 1 ? " today" : "") },
+        el("span", { className: "bar-num" }, String(d.trips)), fill,
+        el("span", { className: "bar-day" }, i === days.length - 1 ? "Oggi" : dayLabel(d.day)));
+    }));
+
+    const top = $("top-dest");
+    top.replaceChildren(...st.top_destinations.map((t) => el("li", {},
+      el("span", { className: "top-name" }, t.name),
+      el("span", { className: "top-count" }, t.trips + (t.trips === 1 ? " percorso" : " percorsi")))));
+    if (!st.top_destinations.length) top.replaceChildren(el("li", { className: "muted" }, "Ancora nessun percorso."));
+  }
+
+  // "2026-12-02" -> "mer 2"  (le date arrivano dal server in UTC)
+  function dayLabel(iso) {
+    const d = new Date(iso + "T12:00:00Z");
+    return d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", timeZone: "UTC" });
+  }
+
+  // "2026-12-02 15:04:00" (UTC) -> data e ora locali
+  function whenLabel(utc) {
+    const d = new Date(utc.replace(" ", "T") + "Z");
+    return isNaN(d) ? utc : d.toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  // ── Segnalazioni ─────────────────────────────────────────────────────
+  function renderReports() {
+    const filter = $("reports-filter").value;
+    const rows = state.reports.filter((r) =>
+      filter === "all" ? true : filter === "open" ? r.status !== "risolta" : r.status === filter);
+    $("reports-empty").hidden = rows.length > 0;
+    $("reports-body").replaceChildren(...rows.map((r) => {
+      const status = el("select", { className: "status-select status status-" + r.status,
+        ariaLabel: "Stato della segnalazione " + r.id });
+      for (const [value, label] of Object.entries(STATUS_LABELS)) {
+        status.append(el("option", { value, textContent: label, selected: value === r.status }));
+      }
+      status.addEventListener("change", () =>
+        run(() => api("PATCH", "/api/admin/reports/" + r.id, { status: status.value }), "Stato aggiornato"));
+
+      const actions = el("td", { className: "actions" });
+      if (r.node_id != null) {
+        // Un clic per chiudere (o riaprire) il punto segnalato: i percorsi lo evitano.
+        const off = !r.node_enabled;
+        actions.append(el("button", { type: "button", className: "btn-sm" + (off ? "" : " btn-danger"),
+          textContent: off ? "Riattiva punto" : "Disattiva punto",
+          onclick: () => run(() => api("PATCH", "/api/admin/nodes/" + r.node_id, { enabled: off }),
+            off ? "Punto riattivato" : "Punto disattivato: i percorsi lo evitano") }));
+      }
+      actions.append(el("button", { type: "button", className: "btn-sm", textContent: "Elimina",
+        onclick: () => { if (confirm("Eliminare la segnalazione?")) run(() => api("DELETE", "/api/admin/reports/" + r.id), "Segnalazione eliminata"); } }));
+
+      return el("tr", { className: r.status === "risolta" ? "off" : "" },
+        el("td", { className: "when" }, whenLabel(r.created_at)),
+        el("td", {}, REPORT_LABELS[r.category] || r.category),
+        el("td", {}, r.node_name ? r.node_name + (r.node_enabled ? "" : " (disattivato)") : "–"),
+        el("td", { className: "note" }, r.note || ""),
+        el("td", {}, status),
+        actions);
+    }));
+  }
+  $("reports-filter").addEventListener("change", renderReports);
 
   // ── Metri <-> pixel ──────────────────────────────────────────────────
   // Nel database le coordinate sono in pixel della planimetria; l'admin ragiona in METRI.

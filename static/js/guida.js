@@ -66,6 +66,7 @@
         : "Nessun percorso disponibile da questo punto.");
     }
     bindUI();
+    bindReport();
     // Pannelli di prova (simulazione al PC, lunghezza del passo): solo con /guida?prova=1
     const prova = params.get("prova") === "1";
     $("sim-panel").hidden = !prova;
@@ -77,6 +78,8 @@
     // Senza bussola la freccia non funziona: all'avvio si mostra solo il pulsante per attivarla
     // (tranne in Modalità prova, dove si usa lo slider al PC).
     $("sensors-gate").hidden = prova;
+    // Statistiche per l'admin: solo partenza, arrivo e ora. Le prove al PC non contano.
+    if (!prova) logTrip(fromId);
     $("step-length").value = state.stepLengthM.toFixed(2);
     if (state.voiceOn) {
       // I browser permettono di parlare solo dopo un tocco dell'utente sulla pagina.
@@ -172,6 +175,60 @@
     state.lastSpoken = s.hint;
     state.lastSpokenAt = now;
     speak(s.hint);
+  }
+
+  // ── Statistiche e segnalazioni (verso l'area admin) ──────────────────
+  function postJson(url, body) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "same-origin", body: JSON.stringify(body) });
+  }
+
+  function logTrip(fromId) {
+    postJson("/api/trips", { from_node: fromId, to_node: state.destId, avoid_stairs: state.avoidStairs })
+      .catch(() => { /* offline: la guida funziona lo stesso, si perde solo il conteggio */ });
+  }
+
+  // Punto del percorso più vicino alla posizione attuale: dice all'admin DOVE c'è il problema.
+  function nearestPathNode() {
+    const pos = state.guide.state.pos;
+    let best = null, bestD = Infinity;
+    for (const id of state.path) {
+      const n = state.nodes.get(id);
+      const d = Math.hypot(n.x - pos.x, n.y - pos.y);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    return best;
+  }
+
+  function bindReport() {
+    const sheet = $("report-sheet"), form = $("report-form");
+    let where = null;
+    $("report-btn").addEventListener("click", () => {
+      where = nearestPathNode();
+      $("report-where").textContent = where ? "Vicino a: " + where.name : "";
+      form.reset();
+      sheet.hidden = false;
+    });
+    $("report-cancel").addEventListener("click", () => { sheet.hidden = true; });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cat = form.querySelector("input[name=report-cat]:checked");
+      if (!cat) { window.toast("Scegli che problema c'è", true); return; }
+      $("report-send").disabled = true;
+      try {
+        const res = await postJson("/api/reports", {
+          category: cat.value, node_id: where ? where.id : null, note: $("report-note").value.trim() || null,
+        });
+        if (res.status === 429) throw new Error("Troppe segnalazioni: riprova tra qualche minuto");
+        if (!res.ok) throw new Error("Segnalazione non inviata");
+        sheet.hidden = true;
+        window.toast("Grazie! Segnalazione inviata");
+      } catch (err) {
+        window.toast(err instanceof TypeError ? "Connessione assente: riprova" : err.message, true);
+      } finally {
+        $("report-send").disabled = false;
+      }
+    });
   }
 
   // ── Riallineamento (QR vero o simulato) ──────────────────────────────

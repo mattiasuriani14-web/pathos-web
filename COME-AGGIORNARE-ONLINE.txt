@@ -1,0 +1,50 @@
+PATHOS ONLINE - COME AGGIORNARLO
+================================
+Sito:   https://surio.pythonanywhere.com
+Pannello: pythonanywhere.com (utente: surio)
+
+
+AGGIORNARE DOPO UNA MODIFICA
+----------------------------
+1. Sul PC: modifica i file in progetti_web\pathos-web
+   GitHub Desktop -> scrivi il messaggio -> Commit -> Push origin
+
+2. Su PythonAnywhere: Consoles -> Bash, poi un comando alla volta:
+     cd ~/pathos-web
+     git pull
+
+3. Pagina Web -> pulsante verde "Reload"
+
+
+SE SONO CAMBIATI I DATI DEL PIANO (seed.py)
+-------------------------------------------
+Dopo "git pull", sempre nella console Bash:
+     workon pathos
+     flask --app app init-db
+     flask --app app seed
+     flask --app app create-admin admin
+(init-db cancella tutto il database, quindi l'admin va ricreato)
+
+Poi: pagina Web -> "Reload".
+
+
+SE IL TELEFONO MOSTRA LA VERSIONE VECCHIA
+-----------------------------------------
+E' la cache offline (PWA). Chiudi e riapri la pagina.
+Se non basta: cancella i dati del sito dalle impostazioni del browser.
+(A ogni aggiornamento il numero di cache in static/sw.js va alzato,
+ es. pathos-v17 -> pathos-v18.)
+
+
+TENERE IL SITO ACCESO (piano gratuito)
+--------------------------------------
+Il sito si spegne dopo 1 mese senza accessi.
+Almeno una volta al mese: pagina Web -> pulsante giallo
+"Run until 1 month from today".
+FARLO ANCHE QUALCHE GIORNO PRIMA DELL'ESAME.
+Una settimana prima della scadenza arriva una mail di promemoria.
+
+
+SE QUALCOSA NON VA
+------------------
+Pagina Web -> sezione "Log files" -> "Error log": leggi le ultime righe.

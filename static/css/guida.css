@@ -72,3 +72,18 @@
 
 .prova-link { margin-top: 18px; background: none; border: none; box-shadow: none; padding: 12px 14px;
   font: 700 13px var(--font-ui); color: var(--text-muted); cursor: pointer; text-decoration: underline; }
+
+/* Segnalazione di un problema */
+.report-link { margin-top: -4px; background: none; border: none; box-shadow: none; padding: 10px 14px;
+  font: 700 14px var(--font-ui); color: var(--teal-text); cursor: pointer; text-decoration: underline; }
+.report-card { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.report-card .arrival-title, .report-card .arrival-desc { text-align: center; }
+.report-options { border: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.report-option { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; cursor: pointer;
+  background: var(--bg-main); font: 700 14px var(--font-ui); color: var(--brand-navy); border: 2px solid transparent; }
+.report-option:has(input:checked) { border-color: var(--brand-teal); background: #E6F4F3; }
+.report-option input { accent-color: var(--brand-teal); margin: 0; }
+.report-card textarea { resize: none; font-weight: 500; }
+.report-card .arrival-home { margin-top: 4px; width: 100%; cursor: pointer; background: var(--gradient-brand); }
+.report-card .prova-link { margin-top: 0; align-self: center; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

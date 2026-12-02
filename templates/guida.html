@@ -42,6 +42,7 @@
       <button id="qr-btn" type="button" class="btn-pill btn-scan">Scansiona QR</button>
       <a class="btn-pill btn-stop" href="{{ url_for('pages.index') }}">Esci</a>
     </div>
+    <button id="report-btn" type="button" class="report-link">Segnala un problema</button>
     <div id="qr-reader"></div>
     <!-- All'avvio: finché la bussola non è attiva la guida è sfocata e c'è solo questo pulsante.
          Il telefono chiede il permesso; senza bussola la freccia non può funzionare. -->
@@ -55,6 +56,25 @@
         <p id="gate-error" class="gate-error" role="alert" hidden></p>
         <button id="gate-skip" type="button" class="prova-link">Continua senza</button>
       </div>
+    </div>
+
+    <!-- Segnalazione: arriva all'area admin (Segnalazioni) con il punto più vicino a dove sei -->
+    <div id="report-sheet" class="arrival sensors-gate" role="dialog" aria-modal="true" aria-labelledby="report-title" hidden>
+      <form id="report-form" class="arrival-card report-card">
+        <div id="report-title" class="arrival-title">Segnala un problema</div>
+        <div id="report-where" class="arrival-desc"></div>
+        <fieldset class="report-options">
+          <legend class="visually-hidden">Che problema c'è?</legend>
+          <label class="report-option"><input type="radio" name="report-cat" value="chiuso" required> Passaggio chiuso</label>
+          <label class="report-option"><input type="radio" name="report-cat" value="bloccato"> Porta bloccata</label>
+          <label class="report-option"><input type="radio" name="report-cat" value="indicazione"> Indicazione sbagliata</label>
+          <label class="report-option"><input type="radio" name="report-cat" value="altro"> Altro</label>
+        </fieldset>
+        <label for="report-note" class="visually-hidden">Nota (facoltativa)</label>
+        <textarea id="report-note" maxlength="300" rows="2" placeholder="Nota (facoltativa)"></textarea>
+        <button type="submit" id="report-send" class="btn-pill arrival-home">Invia segnalazione</button>
+        <button type="button" id="report-cancel" class="prova-link">Annulla</button>
+      </form>
     </div>
 
     <!-- Schermata d'arrivo: compare quando la destinazione è raggiunta -->

@@ -1,0 +1,42 @@
+/* Dashboard admin: panoramica (numeri, grafico, classifica) e segnalazioni. */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: #fff; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px;
+  border: 1px solid rgba(21,46,77,.06); box-shadow: 0 4px 14px rgba(21,46,77,.06); }
+.kpi-label { font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; }
+.kpi-value { font-size: 34px; font-weight: 800; color: var(--brand-navy); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 13px; color: var(--text-muted); min-height: 1.2em; }
+.kpi-alert.has-alert { border-color: rgba(200,40,29,.25); background: #FFF6F5; }
+.kpi-alert.has-alert .kpi-value { color: var(--danger); }
+
+.overview-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; margin-top: 20px; }
+@media (max-width: 760px) { .overview-grid { grid-template-columns: 1fr; } }
+.sub-title { font-size: 14px; margin: 0 0 10px; color: var(--brand-navy); }
+
+/* Grafico a barre in CSS: altezza = percorsi del giorno rispetto al massimo della settimana */
+.bars { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 18px; }
+.bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.bar-fill { width: 100%; max-width: 44px; border-radius: 8px 8px 3px 3px; background: var(--gradient-brand); min-height: 3px; }
+.bar-num { font-size: 12px; font-weight: 800; color: var(--brand-navy); font-variant-numeric: tabular-nums; }
+.bar-day { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+.bar.today .bar-day { color: var(--teal-text); }
+
+.top-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: top; }
+.top-list li { counter-increment: top; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px;
+  padding: 10px 14px; font-weight: 700; font-size: 14px; }
+.top-list li::before { content: counter(top); width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; display: flex;
+  align-items: center; justify-content: center; font-size: 12px; color: #fff; background: var(--brand-teal); }
+.top-list .top-name { flex: 1; }
+.top-list .top-count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.empty { font-style: italic; }
+
+/* Segnalazioni */
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panel-head .filter { margin: 0; width: 180px; }
+.status { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 100px; white-space: nowrap; }
+.status-nuova { background: #FDECEA; color: #A3241A; }
+.status-in_corso { background: #FFF4DB; color: #7A5200; }
+.status-risolta { background: #E3F5F2; color: #17635C; }
+td select.status-select { width: auto; padding: 6px 10px; font-size: 13px; }
+td.note { max-width: 260px; overflow-wrap: anywhere; color: var(--text-dark); }
+.when { white-space: nowrap; color: var(--text-muted); font-size: 13px; }

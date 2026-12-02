@@ -4,6 +4,7 @@ Web app (PWA) che guida una persona **dentro un edificio** con una freccia, come
 scegli dove sei e dove vuoi andare, e il telefono ti accompagna usando **bussola, contapassi e QR code**.
 
 Progetto per l'esame di **Applicazioni Web** (UniMoRe), con i dati reali del **Piano Terra** di un dipartimento.
+🌐 **Demo online:** [surio.pythonanywhere.com](https://surio.pythonanywhere.com) ·
 📊 **Presentazione:** [`docs/presentazione.pdf`](docs/presentazione.pdf)
 
 <p align="center">
@@ -38,8 +39,15 @@ Il gestore dell'edificio descrive il piano come un **grafo** (punti e corridoi) 
 - **QR code**: `pathos:node:<id>` = "sei qui" (riallinea la posizione),
   `pathos:dest:<id>` = destinazione.
 - **Arrivo**: schermata "Sei arrivato!". **PWA**: installabile, funziona anche offline dopo la prima visita.
+- **Segnala un problema**: durante la guida (passaggio chiuso, porta bloccata, indicazione sbagliata),
+  con il punto più vicino a dove ti trovi.
 
 **Per chi gestisce l'edificio (area admin, con login)**
+- **Panoramica**: punti attivi, collegamenti chiusi, segnalazioni da gestire, percorsi avviati negli ultimi
+  7 giorni (grafico) e destinazioni più cercate.
+- **Segnalazioni** con workflow *Nuova → In corso → Risolta* e un clic per disattivare il punto segnalato.
+
+<p align="center"><img src="docs/admin.png" width="720" alt="Area admin: panoramica con numeri, grafico dei percorsi e destinazioni più cercate"></p>
 - Planimetria interattiva (Leaflet) su cui posizionare i punti con un clic.
 - **CRUD** completo di punti e collegamenti, con coordinate e lunghezze in metri.
 - Disattivazione temporanea di un punto o di un tratto (es. corridoio chiuso): i percorsi lo evitano.
@@ -58,18 +66,20 @@ flowchart LR
   subgraph Server["Server Flask"]
     P["pages.py<br/>pagine HTML"]
     M["api_map.py<br/>GET /api/graph · /api/search"]
-    AD["api_admin.py<br/>CRUD (login richiesto)"]
+    F["api_feedback.py<br/>POST segnalazioni · percorsi"]
+    AD["api_admin.py<br/>CRUD · segnalazioni · statistiche<br/>(login richiesto)"]
     AU["auth.py<br/>login · sessioni"]
   end
-  DB[("SQLite<br/>floors · nodes · edges · users")]
+  DB[("SQLite<br/>floors · nodes · edges · users<br/>reports · trips")]
   H & G -- "JSON" --> M
+  G -- "JSON" --> F
   A -- "JSON" --> AD
   A -- "JSON" --> AU
-  M & AD & AU --> DB
+  M & F & AD & AU --> DB
 ```
 
 Architettura **client-server a API**: il server Flask fornisce le pagine e un'API REST in JSON;
-il database SQLite contiene piano, punti, collegamenti e utenti. Il **calcolo del percorso e la guida
+il database SQLite contiene piano, punti, collegamenti, utenti, segnalazioni e percorsi avviati. Il **calcolo del percorso e la guida
 avvengono nel browser**: il telefono scarica il grafo una volta (`/api/graph`) e da lì lavora con i
 propri sensori, anche senza rete.
 
@@ -127,13 +137,14 @@ e sul telefono si apre `https://<IP-del-PC>:5000`. Passaggi completi e soluzioni
 ```
 app.py              avvio, comandi init-db / seed / create-admin, gestione errori
 config.py, db.py    configurazione e connessione SQLite
-schema.sql          tabelle: floors, nodes, edges, users
+schema.sql          tabelle: floors, nodes, edges, users, reports, trips
 seed.py             dati reali del Piano Terra (tratti misurati in passi + direzione)
 routes/
   pages.py          pagine: home, guida, login, admin
   auth.py           login/logout, protezione dell'area admin, limite ai tentativi
   api_map.py        API pubbliche: grafo e ricerca
-  api_admin.py      API admin: CRUD di punti, collegamenti e piano
+  api_feedback.py   API pubbliche: segnalazioni e percorsi avviati (con limite di richieste)
+  api_admin.py      API admin: CRUD di punti, collegamenti, piano e segnalazioni; statistiche
 templates/          home, guida, login, admin, base, errore
 static/js/
   routing.js        A* (percorso più breve)
@@ -151,17 +162,22 @@ tests/              test automatici
 |---|---|---|
 | GET | `/api/graph` | piano, punti e collegamenti attivi |
 | GET | `/api/search?q=` | ricerca dei punti (esclusi i corridoi) |
+| POST | `/api/reports` | nuova segnalazione dalla guida (max 5 ogni 10 min per IP) |
+| POST | `/api/trips` | percorso avviato: solo partenza, arrivo e ora (per le statistiche) |
 | POST | `/api/auth/login` · `/api/auth/logout` | accesso amministratore |
 | GET · POST | `/api/admin/nodes` | elenco / nuovo punto |
 | PATCH · DELETE | `/api/admin/nodes/<id>` | modifica / elimina punto |
 | GET · POST | `/api/admin/edges` | elenco / nuovo collegamento |
 | PATCH · DELETE | `/api/admin/edges/<id>` | modifica / elimina collegamento |
 | PATCH | `/api/admin/floors/<id>` | scala e orientamento della planimetria |
+| GET | `/api/admin/reports?status=` | segnalazioni (filtro: nuova, in_corso, risolta) |
+| PATCH · DELETE | `/api/admin/reports/<id>` | cambia stato / elimina segnalazione |
+| GET | `/api/admin/stats` | numeri della panoramica: mappa, segnalazioni, percorsi |
 
 Le API admin rispondono `401` senza login; gli errori sono sempre in JSON.
 
 **Sicurezza**: password con hash, query parametrizzate, campi modificabili in whitelist, login solo
-JSON (CSRF di base), limite ai tentativi di login, chiave di sessione fuori dal repository, cookie
+JSON (CSRF di base), limite ai tentativi di login e alle segnalazioni anonime, chiave di sessione fuori dal repository, cookie
 `HttpOnly`/`SameSite`, intestazioni di sicurezza, dati del database mostrati sempre come testo
 (niente XSS), area admin mai salvata nella cache offline.
 
@@ -211,7 +227,7 @@ pubblicazione di questa versione. Dal **prototipo** precedente vengono:
 
 **Aggiunto per questo esame**: server Flask con API REST, database SQLite, autenticazione, area admin
 con CRUD e mappa Leaflet, ricerca, algoritmo A\*, motore della guida (posizione lungo il percorso,
-contapassi, svolte, riallineamento), PWA offline, dati reali del piano misurati sul posto, test automatici.
+contapassi, svolte, riallineamento), segnalazioni con workflow e dashboard statistiche, PWA offline, dati reali del piano misurati sul posto, test automatici.
 
 ## 13. Dichiarazione uso di AI
 
@@ -231,7 +247,7 @@ generato, assumendosi la piena e personale responsabilità del progetto presenta
 
 ## Autore
 
-**Mattia Suriani** – matricola `<198513>` – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
+**Mattia Suriani** – matricola `<000000>` – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
 
 Librerie incluse: [Leaflet](https://leafletjs.com) (BSD-2-Clause),
 [html5-qrcode](https://github.com/mebjas/html5-qrcode) (Apache-2.0).

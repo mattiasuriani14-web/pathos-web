@@ -54,14 +54,17 @@ def create_app(test_config=None, instance_path=None):
 
     app.teardown_appcontext(db.close_db)
 
-    from routes import api_admin, api_map, auth, pages
-    for module in (pages, auth, api_map, api_admin):
+    from routes import api_admin, api_feedback, api_map, auth, pages
+    for module in (pages, auth, api_map, api_feedback, api_admin):
         app.register_blueprint(module.bp)
 
     app.extensions["login_throttle"] = auth.LoginThrottle(
         max_failures=app.config.get("LOGIN_MAX_FAILURES", 5),
         window_s=app.config.get("LOGIN_WINDOW_S", 300),
     )
+    # Limiti per le scritture pubbliche (segnalazioni e percorsi), per indirizzo IP.
+    app.extensions["report_limit"] = api_feedback.RateLimit(app.config.get("REPORTS_PER_10MIN", 5), 600)
+    app.extensions["trip_limit"] = api_feedback.RateLimit(app.config.get("TRIPS_PER_10MIN", 30), 600)
 
     # ── errori: JSON per le API, pagina del sito per il resto ─────────────
     # (in modalità debug le eccezioni non gestite arrivano comunque al debugger di Flask)

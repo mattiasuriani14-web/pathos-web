@@ -13,7 +13,9 @@ const stub = (id) => (els[id] ||= {
   replaceChildren(...kids) { this.kids = kids; },
 });
 const docHandlers = {};
-globalThis.document = { getElementById: stub, createElement: () => ({}), addEventListener: (ev, fn) => { docHandlers[ev] = fn; } };
+const fakeEl = () => ({ style: {}, dataset: {}, classList: { toggle() {} }, append() {}, setAttribute() {}, removeAttribute() {} });
+globalThis.matchMedia = () => ({ matches: false });   // telefono: niente layout da PC
+globalThis.document = { getElementById: stub, createElement: fakeEl, addEventListener: (ev, fn) => { docHandlers[ev] = fn; } };
 let fakeNow = 1000;
 Date.now = () => fakeNow;
 const spoken = [];

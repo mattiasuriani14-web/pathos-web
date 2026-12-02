@@ -163,7 +163,7 @@ select.status-select { width: auto; padding: 5px 8px; font-size: 13px; font-weig
 /* ── Punti e mappa ──────────────────────────────────────── */
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
 .map-card { position: relative; }
-#admin-map { width: 100%; height: calc(100vh - 170px); min-height: 460px; background: #F7F9FB; }
+#admin-map { width: 100%; height: calc(100vh - 215px); min-height: 460px; background: #F7F9FB; }
 .map-legend { position: absolute; left: 12px; bottom: 12px; z-index: 1000; display: flex; gap: 14px; flex-wrap: wrap;
   background: rgba(255,255,255,.95); border: 1px solid var(--a-line); border-radius: 9px; padding: 7px 12px; font-size: 12px; color: var(--a-muted); }
 .map-legend span { display: inline-flex; align-items: center; gap: 6px; }

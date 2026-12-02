@@ -68,7 +68,11 @@
     bindUI();
     bindReport();
     // Pannelli di prova (simulazione al PC, lunghezza del passo): solo con /guida?prova=1
-    const prova = params.get("prova") === "1";
+    // Dal computer (schermo largo, mouse) non ci sono sensori: si parte direttamente in Modalità prova.
+    const desktop = window.matchMedia && window.matchMedia("(min-width: 1100px) and (pointer: fine)").matches;
+    const prova = params.get("prova") === "1" || desktop;
+    $("desk-note").hidden = !desktop;
+    $("prova-btn").hidden = desktop;   // da PC la simulazione è sempre aperta
     $("sim-panel").hidden = !prova;
     $("step-panel").hidden = !prova;
     $("prova-btn").addEventListener("click", () => {          // link "Modalità prova": apre/chiude i pannelli
@@ -125,7 +129,57 @@
       return o;
     });
     $("qr-sim-select").replaceChildren(...options);
+    buildRoutePanel();
     return true;
+  }
+
+  // ── Pannello "Il percorso" (schermi larghi) ──────────────────────────
+  // Solo quello che serve: partenza, svolte e arrivo, con la distanza dalla partenza.
+  function buildRoutePanel() {
+    const ppm = state.floor.px_per_meter || DEFAULT_PX_PER_METER;
+    const pts = state.path.map((id) => state.nodes.get(id));
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    const dir = (a, b) => (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180) / Math.PI;
+    const items = [];
+    pts.forEach((n, i) => {
+      const m = Math.round(cum[i] / ppm);
+      if (i === 0) { items.push({ i, kind: "start", title: n.name, sub: "Partenza" }); return; }
+      if (i === pts.length - 1) { items.push({ i, kind: "end", title: n.name, sub: "Arrivo · " + m + " m" }); return; }
+      const turn = normalize(dir(n, pts[i + 1]) - dir(pts[i - 1], n));
+      if (Math.abs(turn) > 45) items.push({ i, kind: turn > 0 ? "right" : "left", title: "Gira a " + (turn > 0 ? "destra" : "sinistra"), sub: n.name + " · " + m + " m" });
+    });
+    const total = cum[cum.length - 1] / ppm;
+    $("route-title").textContent = pts[0].name + " → " + pts[pts.length - 1].name;
+    $("route-summary").textContent = Math.round(total) + " m · circa " + Math.max(1, Math.round(total / 1.2 / 60)) + " min a piedi" +
+      (state.avoidStairs ? " · senza scale" : "");
+    const ICONS = { start: "●", end: "⚑", right: "↱", left: "↰" };
+    state.routeItems = [];
+    $("route-steps").replaceChildren(...items.map((it) => {
+      const li = document.createElement("li");
+      li.className = "rs rs-" + it.kind;
+      state.routeItems.push({ li, cum: cum[it.i] });
+      const ico = document.createElement("span"); ico.className = "rs-icon"; ico.textContent = ICONS[it.kind]; ico.setAttribute("aria-hidden", "true");
+      const txt = document.createElement("span"); txt.className = "rs-text";
+      const b = document.createElement("b"); b.textContent = it.title;
+      const sm = document.createElement("small"); sm.textContent = it.sub;
+      txt.append(b, sm);
+      li.append(ico, txt);
+      return li;
+    }));
+  }
+
+  // Evidenzia la tappa successiva; quelle già superate diventano "fatte".
+  function updateRoutePanel(arrived) {
+    const s = state.guide.state.s;
+    let currentSet = false;
+    (state.routeItems || []).forEach(({ li, cum }) => {
+      const done = arrived || cum <= s + 1;
+      li.classList.toggle("done", done);
+      const cur = !done && !currentSet;
+      li.classList.toggle("current", cur);
+      if (cur) { li.setAttribute("aria-current", "step"); currentSet = true; } else li.removeAttribute("aria-current");
+    });
   }
 
   // ── Disegno dello schermo ────────────────────────────────────────────
@@ -154,6 +208,7 @@
       $("arrival-desc").textContent = dest.description || "";
     }
     $("arrival").hidden = !s.arrived;
+    updateRoutePanel(s.arrived);
     if (s.arrived) { stopWalk(); S.releaseAwake(); }   // arrivati: lo schermo può spegnersi
   }
 

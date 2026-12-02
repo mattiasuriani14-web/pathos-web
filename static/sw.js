@@ -1,6 +1,6 @@
 // Service worker: strategia "network-first" con fallback alla cache,
 // così home e guida restano usabili offline dopo la prima visita.
-const CACHE = "pathos-v19";
+const CACHE = "pathos-v20";
 const SHELL = [
   "/", "/guida",
   "/static/css/theme.css", "/static/css/home.css", "/static/css/guida.css",

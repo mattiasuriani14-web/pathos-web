@@ -8,6 +8,15 @@
     <a class="btn-main btn-link" href="{{ url_for('pages.index') }}">Torna alla home</a>
   </div>
 
+  <div class="guide-layout">
+  <!-- Solo su schermi larghi: il percorso passo per passo (il punto attuale è evidenziato) -->
+  <aside id="route-panel" class="side-card route-card" aria-labelledby="route-title">
+    <p class="side-eyebrow">Il percorso</p>
+    <h2 id="route-title" class="route-title"></h2>
+    <p id="route-summary" class="route-summary"></p>
+    <ol id="route-steps" class="route-steps"></ol>
+  </aside>
+
   <section id="guide-screen" class="guide-screen">
     <div class="nav-header">
       <div class="nav-eyebrow">Destinazione</div>
@@ -90,6 +99,8 @@
     <button id="prova-btn" type="button" class="prova-link">Modalità prova</button>
   </section>
 
+  <aside class="guide-tools">
+
   <div id="sim-panel" class="glass-panel" hidden>   {# visibile solo con /guida?prova=1 #}
     <h2>Simulazione (per provare al PC)</h2>
     <div class="field">
@@ -117,6 +128,10 @@
     </div>
     <p id="steps-out" class="muted">Passi rilevati: 0 (fai 20 passi e controlla)</p>
     <p id="awake-out" class="muted" style="margin-bottom:0"></p>
+  </div>
+  <p id="desk-note" class="desk-note" hidden>Dal computer non ci sono bussola e contapassi: usa la simulazione
+    per provare la guida. Dal telefono la guida usa i sensori veri.</p>
+  </aside>
   </div>
 {% endblock %}
 {% block scripts %}

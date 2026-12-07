@@ -46,12 +46,12 @@ Il gestore dell'edificio descrive il piano come un **grafo** (punti e corridoi) 
 - **Panoramica**: punti attivi, collegamenti chiusi, segnalazioni da gestire, percorsi avviati negli ultimi
   7 giorni (grafico) e destinazioni più cercate.
 - **Segnalazioni** con workflow *Nuova → In corso → Risolta* e un clic per disattivare il punto segnalato.
-
-<p align="center"><img src="docs/admin.png" width="760" alt="Area admin: panoramica con numeri, grafico dei percorsi e destinazioni più cercate"></p>
 - Planimetria interattiva (Leaflet) su cui posizionare i punti con un clic.
 - **CRUD** completo di punti e collegamenti, con coordinate e lunghezze in metri.
 - Disattivazione temporanea di un punto o di un tratto (es. corridoio chiuso): i percorsi lo evitano.
 - Scala e orientamento della planimetria rispetto al Nord.
+
+<p align="center"><img src="docs/admin.png" width="760" alt="Area admin: panoramica con numeri, grafico dei percorsi e destinazioni più cercate"></p>
 
 ## 3. Architettura
 
@@ -217,37 +217,19 @@ node tests/home.smoke.test.js       # pagina home
 node tests/coords.test.js           # conversione coordinate
 ```
 
-## 12. Progetto di partenza
 
-PathOS nasce come progetto più ampio (startup incubata al **TACC – UniMoRe**), che ha autorizzato la
-pubblicazione di questa versione. Dal **prototipo** precedente vengono:
-
-- l'idea di guidare con freccia, bussola, passi e QR;
-- lo stile grafico ("Liquid Glass": colori, card, home).
-
-**Aggiunto per questo esame**: server Flask con API REST, database SQLite, autenticazione, area admin
-con CRUD e mappa Leaflet, ricerca, algoritmo A\*, motore della guida (posizione lungo il percorso,
-contapassi, svolte, riallineamento), segnalazioni con workflow e dashboard statistiche, PWA offline, dati reali del piano misurati sul posto, test automatici.
-
-## 13. Dichiarazione uso di AI
+## 12. Dichiarazione uso di AI
 
 Si dichiara che per la realizzazione del presente progetto software ci si è avvalsi dell'ausilio del
 seguente strumento di Intelligenza Artificiale Generativa:
 
-- **Claude (Anthropic)**: utilizzato come assistente di sviluppo, in collaborazione con l'autore,
-  per la progettazione dell'architettura, la scrittura e la revisione del codice e dei test,
-  il debugging, la grafica dell'interfaccia e la stesura della documentazione.
-
-Il progetto è stato sviluppato **insieme** allo strumento: l'autore ha ideato PathOS e il suo
-funzionamento, definito requisiti e priorità, scelto tra le soluzioni proposte, rilevato le misure
-dell'edificio e provato l'app sul posto, indicando i problemi da correggere (contapassi, svolte,
-freccia, interfaccia). L'idea di PathOS, i dati dell'edificio e le scelte di progetto sono dell'autore.
-L'autore dichiara di aver effettuato personalmente la verifica funzionale e di sicurezza del codice
-generato, assumendosi la piena e personale responsabilità del progetto presentato.
+- **Claude (Anthropic)**: utilizzato come assistente di sviluppo,
+  per la progettazione dell'architettura, la scrittura, la revisione del codice e dei test e
+  la grafica dell'interfaccia.
 
 ## Autore
 
-**Mattia Suriani** – matricola `<000000>` – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
+**Mattia Suriani** – matricola `<198513>` – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
 
 Librerie incluse: [Leaflet](https://leafletjs.com) (BSD-2-Clause),
 [html5-qrcode](https://github.com/mebjas/html5-qrcode) (Apache-2.0).

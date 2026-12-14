@@ -249,7 +249,7 @@ generato, assumendosi la piena e personale responsabilità del progetto presenta
 
 ## Autore
 
-**Mattia Suriani** – matricola `<000000>` – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
+**Mattia Suriani** – matricola `<198513>` – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
 
 Librerie incluse: [Leaflet](https://leafletjs.com) (BSD-2-Clause),
 [html5-qrcode](https://github.com/mebjas/html5-qrcode) (Apache-2.0).

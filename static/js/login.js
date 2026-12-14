@@ -7,6 +7,8 @@
     return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/admin";
   }
 
+  if (new URLSearchParams(location.search).has("uscito")) window.toast("Sei uscito dall'area admin");
+
   document.getElementById("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = e.submitter;

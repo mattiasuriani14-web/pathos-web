@@ -36,8 +36,17 @@ def test_login_wrong_password(client):
 
 
 def test_logout(admin):
-    admin.post("/api/auth/logout")
+    assert admin.post("/api/auth/logout").status_code == 200
     assert admin.get("/api/admin/nodes").status_code == 401
+    r = admin.get("/admin")                       # la pagina admin rimanda al login
+    assert r.status_code == 302 and "/login" in r.headers["Location"]
+
+
+def test_admin_page_shows_user_and_logout(admin):
+    r = admin.get("/admin")
+    html = r.get_data(as_text=True)
+    assert 'id="logout-btn"' in html and "admin" in html
+    assert r.headers["Cache-Control"] == "no-store"   # niente pagina admin dalla cache dopo il logout
 
 
 # ── CRUD nodi ──

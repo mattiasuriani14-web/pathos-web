@@ -33,7 +33,14 @@
     </nav>
     <div class="adm-side-foot">
       <a class="side-link" href="{{ url_for('pages.index') }}">Apri l'app</a>
-      <button id="logout-btn" type="button" class="side-link">Esci</button>
+      <div class="side-user">
+        <span class="side-avatar" aria-hidden="true">{{ username[:1] | upper }}</span>
+        <span class="side-who"><small>Connesso come</small><b>{{ username }}</b></span>
+        <button id="logout-btn" type="button" class="logout-btn" title="Esci dall'area admin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>
+          <span>Esci</span>
+        </button>
+      </div>
     </div>
   </aside>
 

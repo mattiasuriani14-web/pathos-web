@@ -477,9 +477,18 @@
   });
 
   $("logout-btn").addEventListener("click", async () => {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
-    location.href = "/login";
+    if (!confirmLeave()) return;
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    } catch (err) { /* anche senza rete si torna al login: la sessione scade comunque */ }
+    location.replace("/login?uscito=1");   // replace: "indietro" non riporta all'admin
   });
+
+  // Se c'è un punto aperto in modifica, chiede prima di uscire.
+  function confirmLeave() {
+    const form = $("node-form");
+    return !form || form.hidden || window.confirm("Hai un punto aperto in modifica: le modifiche non salvate andranno perse. Uscire?");
+  }
 
   loadAll()
     .then(() => showView(location.hash.slice(1)))

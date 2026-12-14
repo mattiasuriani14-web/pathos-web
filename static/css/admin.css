@@ -33,6 +33,15 @@ body.admin h1, body.admin h2 { text-transform: none; letter-spacing: 0; }
 .side-link { all: unset; cursor: pointer; padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--a-side-text); }
 .side-link:hover { background: rgba(255,255,255,.05); color: #fff; }
 .side-link:focus-visible { outline: 2px solid #5FD0C5; }
+.side-user { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.05); }
+.side-avatar { width: 32px; height: 32px; border-radius: 50%; background: #1D7480; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.side-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.side-who small { font-size: 11px; color: var(--a-side-text); white-space: nowrap; }
+.side-who b { font-size: 14px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logout-btn { all: unset; cursor: pointer; margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #FFB4AB; }
+.logout-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.logout-btn:hover { background: rgba(180,35,24,.25); color: #fff; }
+.logout-btn:focus-visible { outline: 2px solid #5FD0C5; }
 
 .adm-main { padding: 28px 36px 48px; min-width: 0; }
 .adm-top { margin-bottom: 22px; }
@@ -204,7 +213,8 @@ select.status-select { width: auto; padding: 5px 8px; font-size: 13px; font-weig
   .adm-brand { padding: 0 6px 0 0; } .adm-brand span { display: none; }
   .adm-nav { flex-direction: row; } .adm-nav a { padding: 8px 10px; white-space: nowrap; }
   .adm-nav a.active::before { display: none; }
-  .adm-side-foot { margin: 0 0 0 auto; border: none; padding: 0; flex-direction: row; }
+  .adm-side-foot { margin: 0 0 0 auto; border: none; padding: 0; flex-direction: row; align-items: center; }
+  .side-user { margin: 0; padding: 4px 6px; } .side-who { display: none; }
   .adm-main { padding: 20px 16px 40px; }
   .kpis { grid-template-columns: 1fr 1fr; }
   .grid-2-1, .grid-1-1 { grid-template-columns: 1fr; }

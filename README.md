@@ -222,13 +222,17 @@ node tests/coords.test.js           # conversione coordinate
 
 ## 12. Progetto di partenza
 
-PathOS nasce come progetto più ampio (startup incubata al **TACC – UniMoRe**), che ha autorizzato la
-pubblicazione di questa versione. Dal **prototipo** precedente vengono:
+PathOS è un'**idea mia**, nata prima di questo esame. Con questa idea partecipo anche al percorso per
+startup del **TACC – UniMoRe**, dove il progetto è nella fase di **validazione dell'idea** (interviste con
+potenziali utenti, come personale sanitario e viaggiatori). Al TACC **non è stato sviluppato codice**:
+tutto il software di questo repository è stato scritto per l'esame.
+
+Dal mio **prototipo** precedente vengono solo:
 
 - l'idea di guidare con freccia, bussola, passi e QR;
 - lo stile grafico ("Liquid Glass": colori, card, home).
 
-**Aggiunto per questo esame**: server Flask con API REST, database SQLite, autenticazione, area admin
+**Sviluppato per questo esame**: server Flask con API REST, database SQLite, autenticazione, area admin
 con CRUD e mappa Leaflet, ricerca, algoritmo A\*, motore della guida (posizione lungo il percorso,
 contapassi, svolte, riallineamento), segnalazioni con workflow e dashboard statistiche, PWA offline, dati reali del piano misurati sul posto, test automatici.
 

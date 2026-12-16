@@ -95,6 +95,7 @@ propri sensori, anche senza rete.
 | **Leaflet con `CRS.Simple`** | una planimetria non è una mappa geografica: coordinate in metri sull'immagine | niente mappe del mondo (non servono al chiuso) |
 | **Sensori + QR invece di GPS/beacon** | zero hardware, funziona su qualsiasi telefono | i passi accumulano errore → riallineamento alle svolte e QR |
 | **PWA invece di app nativa** | un solo codice, nessuno store, installabile | servono HTTPS e permessi (soprattutto su iPhone) |
+| **SQL scritto a mano (niente ORM)** | query e vincoli visibili nello schema, query parametrizzate | conversione manuale delle righe in JSON |
 | **Misure prese a passi** | rilievo veloce dell'edificio con un telefono | precisione di circa ±0,5 m, corretta con le prove sul posto |
 
 ## 5. Come funziona la guida
@@ -203,10 +204,10 @@ Problemi emersi **provando l'app nell'edificio** e come sono stati risolti:
 | Su percorsi lunghi l'errore si accumulava: all'ascensore l'app indicava già la svolta (verso le scale) | **riallineamento alle svolte**: si "entra" nel corridoio dopo solo quando la bussola vede la svolta vera |
 | La freccia "andava in crisi" alle svolte | la freccia segue subito chi gira; isteresi per evitare scatti e scritte che saltano |
 | Chi non leggeva le istruzioni non attivava la bussola | schermata "Attiva la bussola" con la guida sfocata dietro |
-| Sensori e fotocamera richiedono HTTPS; la rete universitaria blocca i tunnel | server Flask in HTTPS sulla rete locale (hotspot), Modalità prova come riserva |
+| Sensori e fotocamera richiedono HTTPS; la rete universitaria blocca i tunnel | app pubblicata su **PythonAnywhere** in HTTPS; in locale `--cert adhoc` sulla stessa rete; Modalità prova da PC come riserva |
 
 **Limiti noti**: bussola e passi al chiuso non sono precisi al metro (per questo riallineamento e QR);
-un solo piano (la struttura dati ne prevede più); server di sviluppo Flask, adatto alla demo.
+un solo piano (la struttura dati ne prevede più); SQLite e piano gratuito di PythonAnywhere adatti a una demo, non a un edificio con molti utenti contemporanei.
 
 ## 11. Test
 
@@ -249,7 +250,7 @@ generato, assumendosi la piena e personale responsabilità del progetto presenta
 
 ## Autore
 
-**Mattia Suriani** – matricola `<198513>` – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
+**Mattia Suriani** – matricola 198513 – Corso di Applicazioni Web, UniMoRe, a.a. 2026/2027
 
 Librerie incluse: [Leaflet](https://leafletjs.com) (BSD-2-Clause),
 [html5-qrcode](https://github.com/mebjas/html5-qrcode) (Apache-2.0).

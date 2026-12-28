@@ -45,12 +45,16 @@
     const nodes = data.nodes.filter((n) => n.floor_id === state.floor.id);
     nodes.forEach((n) => state.nodes.set(n.id, n));
     state.graph = buildGraph(nodes, data.edges);
+    // Corridoi del piano: servono al filtro a particelle (/guida?...&metodo=particelle).
+    state.segments = window.PathOSParticles ? window.PathOSParticles.segmentsFromGraph(state.nodes, data.edges) : [];
 
     // Parametri dell'indirizzo: /guida?from=1&to=6  (li passa la home)
     const params = new URLSearchParams(location.search);
     state.destId = Number(params.get("to"));
     state.avoidStairs = params.get("avoid") === "stairs";
     state.voiceOn = params.get("voice") === "1" && "speechSynthesis" in window;
+    // Metodo di posizionamento: quello originale, o il filtro a particelle (per il confronto).
+    state.positioning = params.get("metodo") === "particelle" ? "particelle" : "percorso";
     let fromId = Number(params.get("from"));
     if (!state.nodes.has(state.destId)) return showMessage("Scegli prima una destinazione dalla home.");
     if (!state.nodes.has(fromId)) {
@@ -85,6 +89,7 @@
     // Statistiche per l'admin: solo partenza, arrivo e ora. Le prove al PC non contano.
     if (!prova) logTrip(fromId);
     $("step-length").value = state.stepLengthM.toFixed(2);
+    if (state.positioning === "particelle") window.toast("Metodo: filtro a particelle");
     if (state.voiceOn) {
       // I browser permettono di parlare solo dopo un tocco dell'utente sulla pagina.
       window.toast("Tocca lo schermo per attivare la guida vocale");
@@ -121,6 +126,8 @@
       northOffsetDeg: state.floor.north_offset_deg || 0,
       stepLengthM: state.stepLengthM,
       maxOffAngleDeg: 80,   // tolleranza della bussola per distinguere avanti / indietro / di lato
+      positioning: state.positioning,
+      segments: state.segments,
     });
     const options = result.path.map((id) => {
       const o = document.createElement("option");
@@ -307,6 +314,9 @@
     state.stepsDetected = (state.stepsDetected || 0) + 1;
     $("steps-out").textContent = "Passi rilevati: " + state.stepsDetected;
     state.guide.step(state.compassOn ? state.heading : null);
+    // Filtro a particelle: se sei fuori dal percorso da qualche passo, lo ricalcolo da dove sei.
+    const off = state.guide.state.offRouteNode;
+    if (off != null && off !== state.destId && buildFrom(off)) window.toast("Percorso ricalcolato");
     render();
   }
 

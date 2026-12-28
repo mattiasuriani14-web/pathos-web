@@ -35,6 +35,12 @@
    * @param {number} [opts.maxOffAngleDeg=80] con la bussola, un passo conta solo se il telefono punta
    *        entro questo scarto dalla direzione "avanti" (verso il bersaglio) o "indietro"
    *        (verso il nodo precedente). Tollera il rumore della bussola.
+   * @param {"percorso"|"particelle"} [opts.positioning="percorso"]  come si stima la posizione:
+   *        "percorso" = metodo originale (un numero lungo il percorso, riallineato alle svolte);
+   *        "particelle" = filtro a particelle su tutti i corridoi del piano (particles.js).
+   * @param {{ax:number,ay:number,bx:number,by:number}[]} [opts.segments]  corridoi del piano,
+   *        necessari con "particelle" (PathOSParticles.segmentsFromGraph).
+   * @param {number} [opts.seed]  seme del filtro a particelle (per prove ripetibili)
    */
   function createGuide(opts) {
     const { path, nodes } = opts;
@@ -59,6 +65,36 @@
     // La posizione è UN numero: s = pixel percorsi lungo il percorso (0 = partenza).
     // Avanti aumenta s, indietro lo diminuisce; la posizione sulla mappa se ne ricava.
     let s = 0;
+
+    // ── Filtro a particelle (solo con positioning "particelle") ──
+    // La posizione vera la stima il filtro su tutti i corridoi; s diventa la sua proiezione
+    // sul percorso, così frecce e avvisi alle svolte restano quelli di sempre.
+    const PF = root.PathOSParticles || (typeof require === "function" ? require("./particles.js") : null);
+    const pf = opts.positioning === "particelle" && PF && opts.segments && opts.segments.length
+      ? PF.createParticleFilter({
+          segments: opts.segments, pxPerMeter, northOffsetDeg: northOffset,
+          stepLengthM: opts.stepLengthM || 0.7, seed: opts.seed || 1,
+        })
+      : null;
+    if (pf) pf.reset(at(path[0]).x, at(path[0]).y, 0.3);
+    const OFF_ROUTE_PX = 4 * pxPerMeter;   // oltre 4 m dal percorso...
+    let offSteps = 0;                      // ...per 3 passi di fila = fuori percorso
+    // Punto del percorso più vicino a pt: distanza lungo il percorso (s) e distanza dal percorso (d).
+    function project(pt) {
+      let best = { s: 0, d: Infinity };
+      for (let k = 1; k < path.length; k++) {
+        const a = at(path[k - 1]), b = at(path[k]);
+        const n = PF.nearestOnSegment(pt.x, pt.y, { ax: a.x, ay: a.y, bx: b.x, by: b.y });
+        if (n.d < best.d) best = { s: cum[k - 1] + n.t * (cum[k] - cum[k - 1]), d: n.d };
+      }
+      return best;
+    }
+    // Nodo del piano più vicino alla stima (per ricalcolare il percorso se si esce).
+    function nearestNodeId(pt) {
+      let id = null, bd = Infinity;
+      for (const [k, n] of nodes) { const d = Math.hypot(n.x - pt.x, n.y - pt.y); if (d < bd) { bd = d; id = k; } }
+      return id;
+    }
 
 
     // Punto della mappa corrispondente a "d pixel dalla partenza".
@@ -139,6 +175,15 @@
     function step(headingDeg) {
       if (isArrived()) return false;
 
+      // ── Filtro a particelle: con la bussola è lui a decidere dove sei ──
+      if (pf && headingDeg != null) {
+        const e = pf.step(headingDeg);
+        const pr = project(e);
+        offSteps = pr.d > OFF_ROUTE_PX ? offSteps + 1 : 0;
+        s = Math.min(total, Math.max(0, pr.s));
+        return true;
+      }
+
       // ── Riallineamento alle svolte: si gira solo dove c'è un incrocio ──
       if (headingDeg != null) {
         const c = nextCorner();
@@ -193,6 +238,7 @@
       const idx = path.indexOf(nodeId);
       if (idx === -1) return false;
       s = cum[idx];
+      if (pf) { pf.reset(at(nodeId).x, at(nodeId).y, 0.3); offSteps = 0; }
       holdAt = -1; holdSteps = 0; turnVotes = 0;
       return true;
     }
@@ -271,9 +317,20 @@
     }
 
     // Cambia la lunghezza del passo (metri) senza ricreare la guida: la posizione resta.
-    function setStepLengthM(m) { stepPx = m * pxPerMeter; }
+    function setStepLengthM(m) { stepPx = m * pxPerMeter; if (pf) pf.setStepLengthM(m); }
 
-    return { step, update, setPositionToNode, setStepLengthM, get state() { return { s, pos: posAt(s), arrived: isArrived() }; } };
+    return {
+      step, update, setPositionToNode, setStepLengthM,
+      get state() {
+        if (!pf) return { s, pos: posAt(s), arrived: isArrived(), method: "percorso" };
+        const e = pf.estimate;
+        return {
+          s, pos: e, arrived: isArrived(), method: "particelle",
+          spreadM: pf.spreadM,                                   // incertezza: quanto sono sparse le ipotesi
+          offRouteNode: offSteps >= 3 ? nearestNodeId(e) : null, // fuori percorso: da qui si ricalcola
+        };
+      },
+    };
   }
 
   /**

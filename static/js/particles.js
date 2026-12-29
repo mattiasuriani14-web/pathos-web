@@ -57,9 +57,25 @@
       return sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
     };
 
+    // Indice a griglia: per ogni cella (4 m) i corridoi che le passano vicino. Così un controllo
+    // guarda solo i corridoi vicini e non tutti quelli dell'edificio: stesso risultato, molto
+    // più veloce negli edifici grandi.
+    const CELL = 4 * ppm, grid = new Map();
+    const key = (i, j) => i * 100003 + j;
+    segs.forEach((s, k) => {
+      const i0 = Math.floor((Math.min(s.ax, s.bx) - half) / CELL), i1 = Math.floor((Math.max(s.ax, s.bx) + half) / CELL);
+      const j0 = Math.floor((Math.min(s.ay, s.by) - half) / CELL), j1 = Math.floor((Math.max(s.ay, s.by) + half) / CELL);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const c = key(i, j);
+        if (!grid.has(c)) grid.set(c, []);
+        grid.get(c).push(s);
+      }
+    });
     // Un punto è percorribile se sta dentro un corridoio: entro mezza larghezza da un arco.
     function walkable(x, y) {
-      for (const s of segs) if (nearestOnSegment(x, y, s).d <= half) return true;
+      const near = grid.get(key(Math.floor(x / CELL), Math.floor(y / CELL)));
+      if (!near) return false;
+      for (const s of near) if (nearestOnSegment(x, y, s).d <= half) return true;
       return false;
     }
     // Riporta un punto dentro il corridoio più vicino, appena dentro il muro (scivolamento).

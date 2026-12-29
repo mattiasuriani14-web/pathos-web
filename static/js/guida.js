@@ -54,7 +54,8 @@
     state.avoidStairs = params.get("avoid") === "stairs";
     state.voiceOn = params.get("voice") === "1" && "speechSynthesis" in window;
     // Metodo di posizionamento: quello originale, o il filtro a particelle (per il confronto).
-    state.positioning = params.get("metodo") === "particelle" ? "particelle" : "percorso";
+    const metodo = params.get("metodo");
+    state.positioning = metodo === "particelle" || metodo === "misto" ? metodo : "percorso";
     let fromId = Number(params.get("from"));
     if (!state.nodes.has(state.destId)) return showMessage("Scegli prima una destinazione dalla home.");
     if (!state.nodes.has(fromId)) {
@@ -90,6 +91,7 @@
     if (!prova) logTrip(fromId);
     $("step-length").value = state.stepLengthM.toFixed(2);
     if (state.positioning === "particelle") window.toast("Metodo: filtro a particelle");
+    if (state.positioning === "misto") window.toast("Metodo: misto (filtro come controllo)");
     if (state.voiceOn) {
       // I browser permettono di parlare solo dopo un tocco dell'utente sulla pagina.
       window.toast("Tocca lo schermo per attivare la guida vocale");
@@ -115,12 +117,19 @@
   }
 
   // Calcola il percorso da un nodo alla destinazione e prepara la guida.
-  function buildFrom(nodeId) {
+  // startPt (facoltativo): dove stima il filtro che tu sia. Il percorso parte da lì ("Tu sei qui",
+  // punto provvisorio con id -1) e va al nodo nodeId, così la guida ti fa prima tornare sul corridoio giusto.
+  const HERE = -1;
+  function buildFrom(nodeId, startPt) {
     const result = findPath(state.graph, nodeId, state.destId, { avoid: state.avoidStairs ? ["stairs"] : [] });
     if (!result) return false;
-    state.path = result.path;
+    state.nodes.delete(HERE);
+    const ppm0 = state.floor.px_per_meter || DEFAULT_PX_PER_METER, first = state.nodes.get(result.path[0]);
+    const fromHere = startPt && Math.hypot(startPt.x - first.x, startPt.y - first.y) > ppm0;
+    if (fromHere) state.nodes.set(HERE, { id: HERE, x: startPt.x, y: startPt.y, name: "Tu sei qui", type: "corridor", floor_id: state.floor.id });
+    state.path = fromHere ? [HERE, ...result.path] : result.path;
     state.guide = createGuide({
-      path: result.path,
+      path: state.path,
       nodes: state.nodes,
       pxPerMeter: state.floor.px_per_meter || DEFAULT_PX_PER_METER,
       northOffsetDeg: state.floor.north_offset_deg || 0,
@@ -128,6 +137,7 @@
       maxOffAngleDeg: 80,   // tolleranza della bussola per distinguere avanti / indietro / di lato
       positioning: state.positioning,
       segments: state.segments,
+      startSpreadM: fromHere ? 2 : 0.3,   // si riparte da una stima, non da un QR: più incertezza
     });
     const options = result.path.map((id) => {
       const o = document.createElement("option");
@@ -255,6 +265,7 @@
     const pos = state.guide.state.pos;
     let best = null, bestD = Infinity;
     for (const id of state.path) {
+      if (id === HERE) continue;           // il punto provvisorio non esiste nel database
       const n = state.nodes.get(id);
       const d = Math.hypot(n.x - pos.x, n.y - pos.y);
       if (d < bestD) { bestD = d; best = n; }
@@ -314,9 +325,10 @@
     state.stepsDetected = (state.stepsDetected || 0) + 1;
     $("steps-out").textContent = "Passi rilevati: " + state.stepsDetected;
     state.guide.step(state.compassOn ? state.heading : null);
-    // Filtro a particelle: se sei fuori dal percorso da qualche passo, lo ricalcolo da dove sei.
+    // Filtro a particelle (metodo "particelle" o "misto"): se sei fuori dal percorso da qualche
+    // passo, lo ricalcolo da dove stima il filtro.
     const off = state.guide.state.offRouteNode;
-    if (off != null && off !== state.destId && buildFrom(off)) window.toast("Percorso ricalcolato");
+    if (off != null && off !== state.destId && buildFrom(off, state.guide.state.pfPos)) window.toast("Percorso ricalcolato");
     render();
   }
 

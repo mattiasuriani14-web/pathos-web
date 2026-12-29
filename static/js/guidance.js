@@ -66,11 +66,14 @@
     // Avanti aumenta s, indietro lo diminuisce; la posizione sulla mappa se ne ricava.
     let s = 0;
 
-    // ── Filtro a particelle (solo con positioning "particelle") ──
-    // La posizione vera la stima il filtro su tutti i corridoi; s diventa la sua proiezione
-    // sul percorso, così frecce e avvisi alle svolte restano quelli di sempre.
+    // ── Filtro a particelle (positioning "particelle" o "misto") ──
+    // "particelle": la posizione vera la stima il filtro su tutti i corridoi; s diventa la sua
+    // proiezione sul percorso, così frecce e avvisi alle svolte restano quelli di sempre.
+    // "misto": la posizione lungo il percorso la decide il metodo di sempre; il filtro lavora in
+    // sottofondo solo per accorgersi se sei uscito dal percorso (strada sbagliata).
+    const mixed = opts.positioning === "misto";
     const PF = root.PathOSParticles || (typeof require === "function" ? require("./particles.js") : null);
-    const pf = opts.positioning === "particelle" && PF && opts.segments && opts.segments.length
+    const pf = (opts.positioning === "particelle" || mixed) && PF && opts.segments && opts.segments.length
       ? PF.createParticleFilter({
           segments: opts.segments, pxPerMeter, northOffsetDeg: northOffset,
           stepLengthM: opts.stepLengthM || 0.7, seed: opts.seed || 1,
@@ -78,7 +81,8 @@
           prior: (x, y) => (project({ x, y }).d <= 2 * pxPerMeter ? 1 : 0.6),
         })
       : null;
-    if (pf) pf.reset(at(path[0]).x, at(path[0]).y, 0.3);
+    // startSpreadM: incertezza della partenza (0,3 m da un QR; di più se si riparte da una stima)
+    if (pf) pf.reset(at(path[0]).x, at(path[0]).y, opts.startSpreadM || 0.3);
     const OFF_ROUTE_PX = 4 * pxPerMeter;   // oltre 4 m dal percorso...
     const PF_ARRIVAL_PX = 2 * pxPerMeter;  // arrivo "in linea d'aria" con il filtro
     let offSteps = 0;                      // ...per 3 passi di fila = fuori percorso
@@ -179,7 +183,10 @@
       if (isArrived()) return false;
 
       // ── Filtro a particelle: con la bussola è lui a decidere dove sei ──
-      if (pf && headingDeg != null) {
+      if (pf && headingDeg != null && mixed) {
+        // Il filtro guarda solo se sei ancora sul percorso; la posizione segue il metodo di sempre.
+        offSteps = project(pf.step(headingDeg)).d > OFF_ROUTE_PX ? offSteps + 1 : 0;
+      } else if (pf && headingDeg != null) {
         const e = pf.step(headingDeg);
         const pr = project(e);
         offSteps = pr.d > OFF_ROUTE_PX ? offSteps + 1 : 0;
@@ -332,9 +339,10 @@
         if (!pf) return { s, pos: posAt(s), arrived: isArrived(), method: "percorso" };
         const e = pf.estimate;
         return {
-          s, pos: e, arrived: isArrived(), method: "particelle",
+          s, pos: mixed ? posAt(s) : e, arrived: isArrived(), method: mixed ? "misto" : "particelle",
           spreadM: pf.spreadM,                                   // incertezza: quanto sono sparse le ipotesi
           offRouteNode: offSteps >= 3 ? nearestNodeId(e) : null, // fuori percorso: da qui si ricalcola
+          pfPos: e,                                               // dove crede il filtro che tu sia
         };
       },
     };

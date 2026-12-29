@@ -104,6 +104,17 @@ function walk(truth, headingDeg, realM) {
   assert(Math.abs(k.state.s - 7) < 1e-9, "senza bussola un passo avanti lungo il percorso");
   // 5e. Senza l'opzione la guida è quella originale.
   assert.strictEqual(createGuide({ path: [1, 2, 4], nodes, pxPerMeter: PPM }).state.method, "percorso");
+  // 5f. Misto: la posizione la decide il metodo di sempre, il filtro controlla solo la strada.
+  const opt = { nodes, pxPerMeter: PPM, stepLengthM: 0.7, segments, seed: 4 };
+  const old = createGuide({ path: [1, 2, 4], ...opt }), mix = createGuide({ path: [1, 2, 4], ...opt, positioning: "misto" });
+  assert.strictEqual(mix.state.method, "misto");
+  for (let i = 0; i < 20; i++) { old.step(90); mix.step(90); }
+  assert(Math.abs(mix.state.s - old.state.s) < 1e-9 && dist(mix.state.pos, old.state.pos) < 1e-9, "stessa posizione del metodo di sempre");
+  assert.strictEqual(mix.state.offRouteNode, null, "sul percorso: nessun allarme");
+  const wrong = createGuide({ path: [1, 2, 4], ...opt, positioning: "misto" });
+  for (let i = 0; i < 29; i++) wrong.step(90);
+  for (let i = 0; i < 10; i++) wrong.step(0);
+  assert.strictEqual(wrong.state.offRouteNode, 3, "misto: si accorge della strada sbagliata");
 }
 
 console.log("particles.js: tutti i test OK");

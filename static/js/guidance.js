@@ -74,10 +74,13 @@
       ? PF.createParticleFilter({
           segments: opts.segments, pxPerMeter, northOffsetDeg: northOffset,
           stepLengthM: opts.stepLengthM || 0.7, seed: opts.seed || 1,
+          // chi segue la guida di solito è sul percorso: le ipotesi lontane pesano un po' meno
+          prior: (x, y) => (project({ x, y }).d <= 2 * pxPerMeter ? 1 : 0.6),
         })
       : null;
     if (pf) pf.reset(at(path[0]).x, at(path[0]).y, 0.3);
     const OFF_ROUTE_PX = 4 * pxPerMeter;   // oltre 4 m dal percorso...
+    const PF_ARRIVAL_PX = 2 * pxPerMeter;  // arrivo "in linea d'aria" con il filtro
     let offSteps = 0;                      // ...per 3 passi di fila = fuori percorso
     // Punto del percorso più vicino a pt: distanza lungo il percorso (s) e distanza dal percorso (d).
     function project(pt) {
@@ -181,6 +184,10 @@
         const pr = project(e);
         offSteps = pr.d > OFF_ROUTE_PX ? offSteps + 1 : 0;
         s = Math.min(total, Math.max(0, pr.s));
+        // Le porte sono spesso a un passo dal corridoio, dentro la sua larghezza: lì la mappa non
+        // corregge nulla. Se la stima è vicina alla destinazione in linea d'aria, sei arrivato.
+        const d = at(path[path.length - 1]);
+        if (Math.hypot(e.x - d.x, e.y - d.y) <= PF_ARRIVAL_PX) s = total;
         return true;
       }
 

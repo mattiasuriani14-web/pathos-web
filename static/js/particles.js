@@ -38,6 +38,8 @@
    * @param {number} [opts.count=300]          quante particelle
    * @param {number} [opts.halfWidthM=1.5]     mezza larghezza di un corridoio: fuori da qui si è "nel muro"
    * @param {number} [opts.seed=1]
+   * @param {(x:number,y:number)=>number} [opts.prior]  peso in più per posizione (es. 1 sul percorso,
+   *        meno fuori): chi segue la guida di solito sta sul percorso
    */
   function createParticleFilter(opts) {
     const segs = opts.segments;
@@ -46,6 +48,7 @@
     const N = opts.count || 300;
     const half = (opts.halfWidthM || 1.5) * ppm;
     const rnd = makeRandom(opts.seed || 1);
+    const prior = opts.prior || null;
     let stepPx = (opts.stepLengthM || 0.7) * ppm;
 
     // Rumore gaussiano (Box-Muller).
@@ -133,7 +136,7 @@
           nx = q.x; ny = q.y; weight = WALL;
         } else free++;
         moved.push({ x: nx, y: ny, sc: Math.max(0.6, Math.min(1.6, p.sc + gauss(0.01))), b: p.b + gauss(1) });
-        w.push(weight);
+        w.push(prior ? weight * prior(nx, ny) : weight);
       }
       // Nessuna ipotesi compatibile (bussola disturbata, passo sbagliato): si segnala, e le
       // ipotesi restano appoggiate al muro finché i passi tornano sensati.
